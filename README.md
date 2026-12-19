@@ -21,7 +21,7 @@ The native learner runs synchronous A2C and clipped PPO with separate actor and 
 
 Run `python3 pilots.py` for the development recipe and comparator searches, then `python3 benchmark.py` for the initial branch set. These are substantial CPU experiments. Runs checkpoint individual roots under ignored `work/journal/`. Published stages are checked before reuse. Use a fresh checkout without generated data for a new experiment.
 
-This first release includes the selected recipes, the sweep and an example from the development set. No test conclusions are implied.
+The development release includes 540 replayable checkpoints, their 10,800 continuations, the recipe and comparator sweeps, and the first exported controllers. Use `python3 control.py --initial` to inspect their predicted next-block and terminal gains on the example. The [analysis plan](docs/protocol.md) specifies the unseen-task comparison and diagnostic. Held-out testing is pending.
 
 ## Sources
 

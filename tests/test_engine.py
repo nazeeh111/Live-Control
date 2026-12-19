@@ -1,7 +1,4 @@
-import copy
-import gzip
 import json
-from pathlib import Path
 import unittest
 
 import benchmark
@@ -14,7 +11,7 @@ from features import observe, WIDTH
 
 class Core(unittest.TestCase):
     def setUp(self):
-        self.a = e.Agent("grid", "ppo", 8813, .018, 0.)
+        self.a = e.Agent("grid", "ppo", 8813, 0.018, 0.0)
 
     def test_official_example(self):
         parent = next(stream("example"))["result"]["parents"][0]
@@ -31,7 +28,7 @@ class Core(unittest.TestCase):
             self.assertEqual(a.train(j), b.train(j))
             self.assertEqual(a.dump(), b.dump())
         damaged = json.loads(a.dump())
-        damaged["data"]["history"][0]["mse"] += .5
+        damaged["data"]["history"][0]["mse"] += 0.5
         with self.assertRaises(ValueError):
             e.Agent.load(e.canonical(damaged))
 
@@ -58,31 +55,31 @@ class Core(unittest.TestCase):
         a.hist[0]["grad"] += 99
         a.hist[0]["eval"] = -1e30
         a.seed += 1
-        self.assertEqual(observe(a, "history"), x[:WIDTH["history"]])
+        self.assertEqual(observe(a, "history"), x[: WIDTH["history"]])
         self.assertNotEqual(observe(a, "learner"), x)
         a.hist[0]["score"] = -999
-        self.assertEqual(observe(a, "clock"), x[:WIDTH["clock"]])
-        self.assertNotEqual(observe(a, "history"), x[:WIDTH["history"]])
+        self.assertEqual(observe(a, "clock"), x[: WIDTH["clock"]])
+        self.assertNotEqual(observe(a, "history"), x[: WIDTH["history"]])
 
     def test_schedule_isolation_and_cost(self):
         job = root("unittest", "stock", "a2c", 90)
-        settings = dict(lr=.03, ent=.01)
-        plan = [0,1,2,3,4]*2
+        settings = dict(lr=0.03, ent=0.01)
+        plan = [0, 1, 2, 3, 4] * 2
         a = deploy(job, settings, tape(plan), info=2, detailed=True)
         b = deploy(job, settings, tape(plan), info=0, detailed=True)
         self.assertEqual(a["digests"], b["digests"])
         self.assertEqual(a["scores"], b["scores"])
-        self.assertEqual(a["cost"]["telemetry"], e.STEPS*e.BLOCKS)
+        self.assertEqual(a["cost"]["telemetry"], e.STEPS * e.BLOCKS)
         self.assertEqual(b["cost"]["telemetry"], 0)
-        hoof = deploy(job, settings, fixed, bound=.03, detailed=True)
+        hoof = deploy(job, settings, fixed, bound=0.03, detailed=True)
         self.assertEqual(hoof["cost"]["train"], b["cost"]["train"])
-        self.assertEqual(hoof["cost"]["probe"], 4*e.STEPS*e.BLOCKS)
-        self.assertEqual(hoof["cost"]["actor"], 4*b["cost"]["actor"])
+        self.assertEqual(hoof["cost"]["probe"], 4 * e.STEPS * e.BLOCKS)
+        self.assertEqual(hoof["cost"]["actor"], 4 * b["cost"]["actor"])
         self.assertEqual(hoof["cost"]["critic"], b["cost"]["critic"])
         for block in hoof["blocks"]:
             for trial in block["metrics"]["candidates"]:
-                valid = [i for i in range(4) if trial[3*i] <= .03]
-                best = max(valid, key=lambda i:trial[i*3+1]) if valid else -1
+                valid = [i for i in range(4) if trial[3 * i] <= 0.03]
+                best = max(valid, key=lambda i: trial[i * 3 + 1]) if valid else -1
                 self.assertEqual(best, trial[-1])
 
     def test_all_interventions_and_regimes(self):
@@ -93,15 +90,15 @@ class Core(unittest.TestCase):
         for cells in cp["outcomes"]:
             self.assertEqual(len(set(c["digest"] for c in cells)), 5)
             self.assertEqual(len(set(c["tail"] for c in cells)), 1)
-            self.assertEqual(set(c["cost"]["train"] for c in cells), {2*e.STEPS})
+            self.assertEqual(set(c["cost"]["train"] for c in cells), {2 * e.STEPS})
         self.assertNotEqual(cp["outcomes"][0][0]["tail"], cp["outcomes"][1][0]["tail"])
         self.assertEqual(len(cp["y"]), 8)
-        for diff, label in [(.05,"learning"),(.01,"plateau"),(-.1,"unstable")]:
-            a.hist[-1]["score"] = a.hist[-2]["score"]+diff
+        for diff, label in [(0.05, "learning"), (0.01, "plateau"), (-0.1, "unstable")]:
+            a.hist[-1]["score"] = a.hist[-2]["score"] + diff
             self.assertEqual(benchmark.phase(a), label)
 
     def test_corrupt_journal(self):
-        raw = pack({"seed":4937})
+        raw = pack({"seed": 4937})
         self.assertEqual(unpack(raw)["seed"], 4937)
         with self.assertRaises(ValueError):
-            unpack(raw.replace(b"4937",b"4938"))
+            unpack(raw.replace(b"4937", b"4938"))

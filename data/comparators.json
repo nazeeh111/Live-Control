@@ -1,0 +1,1 @@
+{"a2c":{"bound":0.01,"name":"entropy","schedule":[0,3,3,3,0,0,0,0,0,0],"threshold":0.08},"ppo":{"bound":0.08,"name":"late","schedule":[0,0,0,0,0,0,2,2,2,2],"threshold":0.15}}
