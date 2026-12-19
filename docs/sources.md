@@ -4,6 +4,7 @@ The training data and measurements in this repository come from the released sim
 
 ## What prior work establishes
 
+* [Biedenkapp et al., Dynamic Algorithm Configuration](https://doi.org/10.3233/FAIA200122) formulate online changes over multiple problem instances. [Lan et al.](https://rlj.org/papers/lan2024learning) learn an optimizer for RL. [Gornet, Kantaros and Sinopoli](https://arxiv.org/abs/2504.19382) model a time-varying hyperparameter objective using a Kalman filter. Our controllers learn trial-based estimates of paired action effects.
 * [Mohan et al., AutoRL Hyperparameter Landscapes](https://proceedings.mlr.press/v224/mohan23a.html) documents how response landscapes can vary over training. [The supplied preprint](https://arxiv.org/abs/2304.02396) is the same study.
 * [Tang et al., AutoRL](https://arxiv.org/abs/2611.17790) describes process monitoring and interventions during language-model RL. The current study asks a narrower question about inputs to a learned decision rule in small model-free RL systems.
 * [Becktepe et al., ARLBench](https://arxiv.org/abs/2409.18827) and its [official implementation](https://github.com/automl/arlbench) motivate efficient cross-task evaluation. Our panel and scores are independent of their benchmark results.
