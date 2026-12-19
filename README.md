@@ -55,4 +55,8 @@ Five development environments supply the recipe searches, action examples, indep
 
 The held-out tasks are CartPole, Acrobot, Blackjack, two-queue traffic control, MountainCar and three-torque Pendulum. The simulators are local implementations. HOOF evaluates four candidate policy updates per batch on a shared rollout. Controller inputs exclude test evaluations. The [data directory](data/) contains the raw records, policy arrays and checksums.
 
-The primary and independent branch panels are complete. The own-seed replays and schedule reassignment are separate diagnostics and are still running.
+## Replay fidelity
+
+A clean checkout rebuilt the frozen native library byte for byte and reproduced 2,880 continuations from 48 held-out roots. The [verification receipt](results/native-replay.json) includes their archive row digests and costs.
+
+All 4,608 frozen schedules also [reproduced their own runs](data/fidelity.json) with zero mismatches across 46,080 block checks. The matched, no-fixed-point schedule reassignment experiment is now running as a separate diagnostic.
