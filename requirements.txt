@@ -1,0 +1,6 @@
+# Replay and inference use the Python standard library.
+# Tested numerical environment for fitting, analysis and figures on Python 3.12.
+numpy==2.3.5
+scipy==1.17.1
+scikit-learn==1.9.1
+matplotlib==3.11.2

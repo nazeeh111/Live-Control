@@ -1,0 +1,15 @@
+work/
+build/
+tmp/
+.cache/
+.stackplus-review/
+.venv/
+.env*
+*.py[cod]
+__pycache__/
+.DS_Store
+*.aux
+*.out
+*.log
+*.synctex.gz
+*.fls
