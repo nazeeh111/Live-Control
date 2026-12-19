@@ -1,0 +1,63 @@
+# Reading the evidence
+
+The numerical data come from simulations in this repository. An experimental unit is one initialization and training stream within a task, recipe and study stage. Each method on that unit receives the same initialization and audit keys. All descendants belong to the same partition. Use the full 64-bit integer seed or the joint task, recipe, stage and unit fields. Spreadsheet software can round large integers.
+
+## Native record files
+
+Every `data/NAME.jsonl.gz` is compressed UTF-8 JSON Lines. For each study stage, `data/NAME.json` contains its input manifest, payload digest, CPU and wall measurements, worker count and packing cost. Each line holds an index, job identity, result and timings. The example is a convenience copy of design index 1. Counting it as an extra root would duplicate observations.
+
+| Name | Contents | Statistical role |
+|---|---|---|
+| `recipes` | Six choices on each paired root | Choose base rates and entropy |
+| `baselines` | Fixed comparator, nine schedules, three reactive rules and three HOOF bounds | Select competitors |
+| `design` | Unchanged and randomized parents | Train preliminary controllers |
+| `induced` | Parents reached by the three preliminary policies | Train final controllers |
+| `drops` | Screening scores and, when eligible, the first sharp decline | Additional training support |
+| `validation` | Independent parents, four behaviors | Select the policy grid point |
+| `sizing` | All seven methods on new development roots | Freeze scale and run count |
+| `live-TASK` | All seven deployments with candidate records and independent audits | Primary transfer test |
+| `audit` | Independent held-out checkpoint lineages | Single-decision effects |
+| `own-TASK` | Exact schedule replay by the same seed | Diagnostic precondition |
+| `donor-TASK` | Matched, reassigned schedule replay | Feedback diagnostic only |
+
+The two model files `initial.json.gz` and `models.json.gz` contain plain numeric trees. Each model names the ordered inputs. An internal node is a four-element array of feature index, threshold, left child and right child. Leaves contain eight outputs. The reference implementation casts each input to a 32-bit float for comparisons. No third-party model deserialization is needed. The matching JSON receipts contain the search and selection outcomes.
+
+## Counterfactual branches
+
+Each element of `result.parents` has the origin block, training regime, full state, ordered pre-action vector, outcome array and paired labels. Read `outcomes[replicate][action]` for a continuation. The raw returns are means in task units. Their time offsets are the sorted unique elements of 1, the smaller of 3 and remaining blocks, and remaining blocks. Within each replicate, all actions have the same continuation key and evaluation keys. Four independent replicates share the same parent. Treat all four, all actions and all origins as one lineage.
+
+| Code | Name | Intervention at the next block |
+|---|---|---|
+| 0 | keep | Keep all settings and optimizer state |
+| 1 | slow | Quarter the actor learning rate |
+| 2 | fast | Double the actor learning rate |
+| 3 | explore | Set actor entropy coefficient to 0.1 |
+| 4 | restart | Reset only actor Adam moments and bias-correction clock once |
+
+All modified rates and coefficients revert at the end of the block. State changes persist. Labels alternate next-block and terminal paired gains for actions 1–4. The model scores these using the selected mixture and penalty and chooses keep on a tie with zero. A forecast of zero sets the reference for no change.
+
+`state` is a versioned JSON envelope with a SHA-256 over canonical JSON. Its inner data are the seed, the full pre-action history and a base64-encoded binary payload. The C++ codec writes little-endian fixed-width scalars in a documented traversal in [api.cpp](../src/api.cpp). It includes the actor, critic, optimizers, lane states, unfinished episode accumulators, independent simulator and action random streams and shuffle stream. A branch changes only future random streams at the fork, symmetrically across actions. Ordinary restoration consumes no new randomness.
+
+## Analysis files
+
+The [analysis command](../analyze.py) writes the following records under `results/`.
+
+| File | Use |
+|---|---|
+| `performance.csv`, `cells.csv` | Per-method point estimates and intervals, plus raw scores and metrics in each task and recipe |
+| `performance.json` | Paired contrasts, simultaneous bounds, learning curves, target sensitivity, leave-one-task-out and algorithm summaries |
+| `branches.json`, `decisions.csv` | Effects, phase counts, predictions and choices on fresh checkpoints |
+| `feedback.json`, `assignments.csv` | Clustered estimates and the complete donor mapping common to the three tiers |
+| `schedules.csv` | All live action tapes in execution order |
+| `traces.csv.gz` | Per-block return, evaluation count, sample and compute charges plus post-block state digest |
+| `costs.json` | Development, deployment, diagnostic and branch costs and conditional crossovers |
+
+For block schedules, the first code is 0. HOOF uses a different alphabet at batch resolution. Its 160 codes index the rate multipliers 0.25, 0.65, 1.25 and 2.5, with `x` for rejection of all candidates. Read codes as strings to preserve leading zeroes. Each HOOF candidate record in `blocks[].metrics.candidates` gives four triplets of mean KL, weighted return and effective sample size, followed by the selected zero-based index or −1. The outer block-action field for this optimizer is always zero. Candidate work is recorded independently.
+
+A live audit records the key, episode returns and lengths. They are inaccessible to the controller. For each own-seed and donor run we save the entire schedule, block means, state digests, cost, the step count at each evaluation and a digest of the complete evaluation and state sequence. The original-seed digest must match the live run before reassignment.
+
+## Accounting units
+
+`train` and `eval_steps` count simulator transitions. `actor` and `critic` count examples used in parameter updates including minibatch reuse and rejected candidates. `probe` counts candidate-policy evaluations on stored observations. `telemetry` counts optional post-update policy evaluations. `boot` counts additional calls for value bootstraps. `workers` sums charged worker segments including forks. `pool_size` gives concurrent threads for a stage. Each deployment runs on one thread. The four lanes are synchronous streams within that learner.
+
+Stage CPU includes the process and worker pool. Clock times overlap when different searches run concurrently. Per-method active CPU includes training, audits, controller decisions, hashing and run assembly. Common pool and packing costs are spread equally across deployments in the secondary accounting. The reported crossing uses paired savings under the same limits and charges the whole development bill to the learned method. A positive cost difference alone does not demonstrate comparable performance.

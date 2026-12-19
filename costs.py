@@ -121,7 +121,7 @@ def combine(stages, names):
 
 
 def development():
-    stages = {"exploratory": calibration()}
+    stages = {"exploratory": calibration(), "rehearsal": read("rehearsal")}
     for name in DEVELOP:
         stages[name] = summarize(name)[0]
     for k in ("initial", "models"):

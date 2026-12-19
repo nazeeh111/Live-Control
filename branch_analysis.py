@@ -114,6 +114,28 @@ def summarize_branches(rows):
     for i, m in enumerate((*LEVELS, "zero")):
         pred = forecast[:, i] if m != "zero" else np.zeros_like(observed)
         forecasts[m] = np.sqrt(np.mean((pred - observed) ** 2, axis=(0, 1))).tolist()
+    # Rank accuracy can be distorted by selecting the largest noisy label.
+    # A paired squared-loss difference cancels additive target noise in expectation.
+    loss, impact = defaultdict(list), defaultdict(list)
+    for (task, recipe, idx), group in sorted(triads.items()):
+        adjusted = []
+        applied = []
+        for r in group:
+            pred, obs = r["forecast"], r["affine"]
+            adjusted.append(np.mean(pred**2 - 2 * pred * obs, axis=1))
+            if r["t"] <= 7:
+                applied.append(r["all_effects"][:, [0, 1, -1]])
+        loss[task, recipe].append(np.mean(adjusted, axis=0))
+        impact[task, recipe].append(np.mean(applied, axis=0))
+    e, b = resample_mean([loss[c] for c in cells], "branch")
+    mse = {m: [interval(e[i, k], b[:, i, k]) for k in range(2)] for i, m in enumerate(LEVELS)}
+    mse["learner-history"] = [
+        interval(e[2, k] - e[1, k], b[:, 2, k] - b[:, 1, k]) for k in range(2)
+    ]
+    e, b = resample_mean([impact[c] for c in cells], "branch")
+    restricted = {
+        m: [interval(e[i, k], b[:, i, k]) for k in range(3)] for i, m in enumerate(ACTIONS)
+    }
     static = {}
     for j, a in enumerate(ACTIONS):
         static[a] = dict(
@@ -130,6 +152,8 @@ def summarize_branches(rows):
         choices=actions,
         disagreements=len(changed),
         effect_rmse=forecasts,
+        excess_mse=mse,
+        restricted_action_effects=restricted,
         unconditional_action_values=static,
     )
 

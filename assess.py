@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 from collections import Counter
+from itertools import combinations
+from types import SimpleNamespace
 import numpy as np
 
 from engine import TEST, RECIPES, BLOCKS
 from records import stream
 from trials import LEVELS
-from evaluation import METHODS, assignments, trace_hash
+from evaluation import METHODS, assignments, trace_hash, instruments
 from inference import (
     NAMES,
     resample_metrics,
@@ -76,12 +78,37 @@ def panel_data(n):
     return y, raw_final, schedule
 
 
+def deterministic_tapes(tools):
+    """Enumerate input paths for policies whose actions cannot depend on returns."""
+    recipes, control, models = tools
+    tables = {"fixed": {}, "schedule": {}, "clock": {}}
+    for recipe in RECIPES:
+        stub = SimpleNamespace(recipe=recipe, hist=[dict(action=0)], **recipes[recipe])
+        for _ in range(BLOCKS - 1):
+            action, _ = models["clock"](stub)
+            stub.hist.append(dict(action=action))
+        tables["fixed"][recipe] = [0] * BLOCKS
+        tables["schedule"][recipe] = control[recipe]["schedule"]
+        tables["clock"][recipe] = [row["action"] for row in stub.hist]
+    return tables
+
+
 def main_results(n, rule, margin):
     z, raw, tapes = panel_data(n)
     y = score_transform(z, rule)
     # Only a proof from deterministic inputs can certify equality for
     # policy classes. We leave other zero-variance comparisons undecided.
-    out = describe(y, margin)
+    deterministic = deterministic_tapes(instruments())
+    for j, (_, recipe) in enumerate(CELLS):
+        if not np.all(tapes[j, :, 0] == deterministic["clock"][recipe]):
+            raise ValueError("clock sequence differs from its setting-only reconstruction")
+    identical = [
+        frozenset((m, k))
+        for m, k in combinations(deterministic, 2)
+        if deterministic[m] == deterministic[k]
+    ]
+    out = describe(y, margin, identical=identical)
+    out["deterministic_tapes"] = deterministic
     cells = out.pop("cell_means")
     idx = METHODS.index("learner")
     prev = METHODS.index("history")
@@ -185,6 +212,9 @@ def diagnostic(n, rule):
             reassigned=float(reassigned[:, :, i].mean()),
             effect=interval(estimate[i], draws[:, i]),
             changed_runs=int((changes[:, :, i] > 0).sum()),
+            mean_on_changed=float(diffs[:, :, i][changes[:, :, i] > 0].mean())
+            if np.any(changes[:, :, i] > 0)
+            else None,
             changed_decisions=int(changes[:, :, i].sum()),
             per_task={t: float(diffs[[t == q for q, r in CELLS], :, i].mean()) for t in TEST},
         )

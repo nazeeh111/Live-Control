@@ -11,9 +11,9 @@ import subprocess
 
 from benchmark import build, REPS
 from controller import load
-from develop import sizing
+from develop import sizing, PILOT
 from engine import ROOT, DEV, TEST, SPEC, RECIPES, BLOCKS, STEPS, canonical
-from evaluation import limits, panel, replay_panel, verify_fidelity, METHODS
+from evaluation import limits, panel, replay_panel, verify_fidelity, METHODS, settings
 from records import DATA, core, sealed, sha, signature, stream
 from trials import jobs
 
@@ -35,6 +35,11 @@ DEPENDENCIES = (
     "branch_analysis.py",
     "assess.py",
     "costs.py",
+    "analyze.py",
+    "scale_check.py",
+    "rehearse.py",
+    "meter.py",
+    "verify.py",
     "docs/protocol.md",
     "requirements.txt",
 )
@@ -50,11 +55,42 @@ def verify_data(name):
     return receipt
 
 
+def check_pilot_manifest(manifest):
+    current = settings()
+    config = manifest["config"]
+    if config["inputs"] != current or config["detailed"] or config["n"] != PILOT:
+        raise ValueError("sizing pilot and current policies or settings differ")
+    expected = jobs("sizing", DEV, RECIPES, PILOT)
+    if manifest["keys"] != sha(canonical(expected)) or manifest["jobs"] != len(expected):
+        raise ValueError("pilot root plan changed")
+
+
+def verify_fits():
+    for name in ("initial", "models"):
+        record = json.loads((DATA / (name + ".json")).read_text())
+        path = DATA / (name + ".json.gz")
+        if sha(path.read_bytes()) != record["sha256"]:
+            raise ValueError(f"tree digest mismatch for {name}")
+        for filename, digest in record["inputs"].items():
+            member = (ROOT / filename).resolve()
+            if ROOT not in member.parents or sha(member.read_bytes()) != digest:
+                raise ValueError("changed training data or model source")
+        fitted = load(path)
+        for k, m in fitted.items():
+            observed = dict(leaf=m.leaf, mix=m.mix, gate=m.gate, nodes=sum(map(len, m.trees)))
+            if record["chosen"][k] != observed:
+                raise ValueError("tree and selection metadata disagree")
+
+
 def registration():
+    check_pilot_manifest(verify_data("sizing")["manifest"])
+    verify_fits()
     plan = json.loads((DATA / "sizing-plan.json").read_text())
     if sizing(list(stream("sizing"))) != plan:
         raise ValueError("cannot reproduce sampling plan")
     inputs = [ROOT / p for p in DEPENDENCIES]
+    if (DATA / "meter-development.jsonl").exists():
+        inputs.append(DATA / "meter-development.jsonl")
     inputs += [
         DATA / p
         for p in (
@@ -64,10 +100,16 @@ def registration():
             "initial.json.gz",
             "models.json.gz",
             "initial.json",
+            "rehearsal.json",
+            "scale-check.json",
+            "smoke.json",
             "models.json",
         )
     ]
-    seen = set()
+    seen = {j["seed"] for j in jobs("rehearsal", ["grid"], RECIPES, 4)}
+    seen.update(row["seed"] for row in json.loads((DATA / "scale-check.json").read_text())["rows"])
+    if len(seen) != 18:
+        raise ValueError("rehearsal and scale identities overlap")
     for name in DEVELOPMENT:
         receipt = verify_data(name)
         inputs.append(DATA / (name + ".json"))
