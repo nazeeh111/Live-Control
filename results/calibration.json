@@ -1,0 +1,289 @@
+{
+  "origins_1_to_7": {
+    "clock": {
+      "final_minus_next": {
+        "degenerate": false,
+        "estimate": 0.006755319576,
+        "high": 0.012165297271,
+        "low": 0.001104308074
+      },
+      "forecast_final": {
+        "degenerate": false,
+        "estimate": 0.002790919694,
+        "high": 0.003190080423,
+        "low": 0.002418444398
+      },
+      "forecast_next": {
+        "degenerate": false,
+        "estimate": 0.001029459752,
+        "high": 0.001189770947,
+        "low": 0.000873870363
+      },
+      "observed_final": {
+        "degenerate": false,
+        "estimate": 0.003256801141,
+        "high": 0.0070505748,
+        "low": -0.000448002589
+      },
+      "observed_next": {
+        "degenerate": false,
+        "estimate": -0.003498518434,
+        "high": 0.001316280361,
+        "low": -0.008172373666
+      },
+      "observed_third": {
+        "degenerate": false,
+        "estimate": 0.001419662887,
+        "high": 0.006378546294,
+        "low": -0.003446160285
+      },
+      "optimism_final": {
+        "degenerate": false,
+        "estimate": -0.000465881448,
+        "high": 0.003247625859,
+        "low": -0.004244612864
+      },
+      "optimism_next": {
+        "degenerate": false,
+        "estimate": 0.004527978186,
+        "high": 0.009235386293,
+        "low": -0.000300403957
+      }
+    },
+    "history": {
+      "final_minus_next": {
+        "degenerate": false,
+        "estimate": 0.015085528699,
+        "high": 0.023256109247,
+        "low": 0.007438007089
+      },
+      "forecast_final": {
+        "degenerate": false,
+        "estimate": 0.018160680873,
+        "high": 0.018849673864,
+        "low": 0.017465071498
+      },
+      "forecast_next": {
+        "degenerate": false,
+        "estimate": 0.012118960152,
+        "high": 0.012484836903,
+        "low": 0.01175521368
+      },
+      "observed_final": {
+        "degenerate": false,
+        "estimate": 0.006396037628,
+        "high": 0.012381366765,
+        "low": 0.000890988658
+      },
+      "observed_next": {
+        "degenerate": false,
+        "estimate": -0.00868949107,
+        "high": -0.004054483372,
+        "low": -0.013613570005
+      },
+      "observed_third": {
+        "degenerate": false,
+        "estimate": 0.006972919294,
+        "high": 0.010803220065,
+        "low": 0.003260025231
+      },
+      "optimism_final": {
+        "degenerate": false,
+        "estimate": 0.011764643244,
+        "high": 0.017319240914,
+        "low": 0.00572990161
+      },
+      "optimism_next": {
+        "degenerate": false,
+        "estimate": 0.020808451222,
+        "high": 0.025667352496,
+        "low": 0.016190779519
+      }
+    },
+    "learner": {
+      "final_minus_next": {
+        "degenerate": false,
+        "estimate": 0.015520589583,
+        "high": 0.023463287123,
+        "low": 0.008206228136
+      },
+      "forecast_final": {
+        "degenerate": false,
+        "estimate": 0.019531578381,
+        "high": 0.020228933491,
+        "low": 0.018827828724
+      },
+      "forecast_next": {
+        "degenerate": false,
+        "estimate": 0.011666455096,
+        "high": 0.012059759837,
+        "low": 0.011283825082
+      },
+      "observed_final": {
+        "degenerate": false,
+        "estimate": 0.006163728589,
+        "high": 0.012288224203,
+        "low": 0.000697142682
+      },
+      "observed_next": {
+        "degenerate": false,
+        "estimate": -0.009356860994,
+        "high": -0.004231943796,
+        "low": -0.014533301323
+      },
+      "observed_third": {
+        "degenerate": false,
+        "estimate": 0.005949723091,
+        "high": 0.01029809123,
+        "low": 0.001704751708
+      },
+      "optimism_final": {
+        "degenerate": false,
+        "estimate": 0.013367849793,
+        "high": 0.018937155209,
+        "low": 0.007215417282
+      },
+      "optimism_next": {
+        "degenerate": false,
+        "estimate": 0.02102331609,
+        "high": 0.02606101742,
+        "low": 0.016017078823
+      }
+    }
+  },
+  "origins_1_to_9": {
+    "clock": {
+      "final_minus_next": {
+        "degenerate": false,
+        "estimate": 0.005849391159,
+        "high": 0.010098506443,
+        "low": 0.001490594577
+      },
+      "forecast_final": {
+        "degenerate": false,
+        "estimate": 0.002627413279,
+        "high": 0.003017785232,
+        "low": 0.002273964366
+      },
+      "forecast_next": {
+        "degenerate": false,
+        "estimate": 0.0008676331,
+        "high": 0.000994861014,
+        "low": 0.000742762869
+      },
+      "observed_final": {
+        "degenerate": false,
+        "estimate": 0.002635313903,
+        "high": 0.005398290925,
+        "low": 4.1904877e-05
+      },
+      "observed_next": {
+        "degenerate": false,
+        "estimate": -0.003214077256,
+        "high": 0.000694746501,
+        "low": -0.007058420549
+      },
+      "optimism_final": {
+        "degenerate": false,
+        "estimate": -7.900624e-06,
+        "high": 0.002621892176,
+        "low": -0.002791392767
+      },
+      "optimism_next": {
+        "degenerate": false,
+        "estimate": 0.004081710356,
+        "high": 0.007968447786,
+        "low": 0.000160482666
+      }
+    },
+    "history": {
+      "final_minus_next": {
+        "degenerate": false,
+        "estimate": 0.012276859254,
+        "high": 0.018438775368,
+        "low": 0.006441219802
+      },
+      "forecast_final": {
+        "degenerate": false,
+        "estimate": 0.016874956756,
+        "high": 0.017474503135,
+        "low": 0.016264493421
+      },
+      "forecast_next": {
+        "degenerate": false,
+        "estimate": 0.01124557273,
+        "high": 0.011553733509,
+        "low": 0.01093625495
+      },
+      "observed_final": {
+        "degenerate": false,
+        "estimate": 0.002720878879,
+        "high": 0.007930061112,
+        "low": -0.002146343504
+      },
+      "observed_next": {
+        "degenerate": false,
+        "estimate": -0.009555980375,
+        "high": -0.004749948363,
+        "low": -0.014441157348
+      },
+      "optimism_final": {
+        "degenerate": false,
+        "estimate": 0.014154077877,
+        "high": 0.01898315512,
+        "low": 0.008908663502
+      },
+      "optimism_next": {
+        "degenerate": false,
+        "estimate": 0.020801553105,
+        "high": 0.025658432058,
+        "low": 0.016037853989
+      }
+    },
+    "learner": {
+      "final_minus_next": {
+        "degenerate": false,
+        "estimate": 0.013389277674,
+        "high": 0.01995614163,
+        "low": 0.00732104368
+      },
+      "forecast_final": {
+        "degenerate": false,
+        "estimate": 0.018133097531,
+        "high": 0.018727875659,
+        "low": 0.017522743022
+      },
+      "forecast_next": {
+        "degenerate": false,
+        "estimate": 0.010778413496,
+        "high": 0.011123171391,
+        "low": 0.010440212591
+      },
+      "observed_final": {
+        "degenerate": false,
+        "estimate": 0.00281108105,
+        "high": 0.008185322569,
+        "low": -0.002067337924
+      },
+      "observed_next": {
+        "degenerate": false,
+        "estimate": -0.010578196624,
+        "high": -0.005391456726,
+        "low": -0.015672193482
+      },
+      "optimism_final": {
+        "degenerate": false,
+        "estimate": 0.01532201648,
+        "high": 0.02017086326,
+        "low": 0.0099312988
+      },
+      "optimism_next": {
+        "degenerate": false,
+        "estimate": 0.02135661012,
+        "high": 0.026392387314,
+        "low": 0.016251864389
+      }
+    }
+  },
+  "scope": "Post hoc decision calibration. Includes the zero value of keep."
+}

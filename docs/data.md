@@ -38,6 +38,12 @@ All modified rates and coefficients revert at the end of the block. State change
 
 `state` is a versioned JSON envelope with a SHA-256 over canonical JSON. Its inner data are the seed, the full pre-action history and a base64-encoded binary payload. The C++ codec writes little-endian fixed-width scalars in a documented traversal in [api.cpp](../src/api.cpp). It includes the actor, critic, optimizers, lane states, unfinished episode accumulators, independent simulator and action random streams and shuffle stream. A branch changes only future random streams at the fork, symmetrically across actions. Ordinary restoration consumes no new randomness.
 
+## Searchable checkpoint index
+
+[The parent catalog](../results/checkpoints.csv) has one row per distinct checkpoint, with its split, location, phase, source, native and frame digests, and 40 pre-action inputs. The raw frames live in the corresponding compressed bank. Use the zero-based `bank`, `index` and `origin` values in `control.py` or `replay.py`. The full set has 1,092 fitting, 360 validation and 864 test checkpoints. A screened root without an eligible decline has no catalog row.
+
+[All 46,320 continuations](../results/replicates.csv.gz) are also available in a flat table. Join by `bank,index,origin`. The additional keys are `rep` and `action`. A control row is shared across the four within-replicate comparisons. Scores with prefix `raw_` are in task units. Values with prefix `delta_` are paired differences from keep on the affine scale. Missing third-block readouts are blank for origins later than block seven. The terminal value for a block-nine parent equals its next readout. Keep this table separate from controller inputs.
+
 ## Analysis files
 
 The [analysis command](../analyze.py) writes the following records under `results/`.
@@ -51,6 +57,9 @@ The [analysis command](../analyze.py) writes the following records under `result
 | `schedules.csv` | All live action tapes in execution order |
 | `traces.csv.gz` | Per-block return, evaluation count, sample and compute charges plus post-block state digest |
 | `costs.json` | Development, deployment, diagnostic and branch costs and conditional crossovers |
+| `setup.json`, `economics.json` | Supplemental timing receipt and crossovers with an allowance for early setup and selection |
+
+Two exploratory scripts use the completed data. `sensitivity.py` produces `sensitivity.json`, `calibration.json` and `omissions.csv` with task and cell deletions, schedule agreement, same-state decision disagreements and HOOF gate counts, and the gap between forecast and observed gains on selected actions. `support.py` produces `support.json` with the empirical feature ranges of the training bank, actual tree paths on independent checkpoints, and the estimated noise in four-replicate effect labels. These summaries have no role in selection.
 
 For block schedules, the first code is 0. HOOF uses a different alphabet at batch resolution. Its 160 codes index the rate multipliers 0.25, 0.65, 1.25 and 2.5, with `x` for rejection of all candidates. Read codes as strings to preserve leading zeroes. Each HOOF candidate record in `blocks[].metrics.candidates` gives four triplets of mean KL, weighted return and effective sample size, followed by the selected zero-based index or −1. The outer block-action field for this optimizer is always zero. Candidate work is recorded independently.
 

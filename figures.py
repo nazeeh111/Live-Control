@@ -1,7 +1,6 @@
 """Reproduce the article's vector figures from measured outcomes."""
 
 import json
-
 import os
 
 # Bundle-only fonts give the same labels on headless and desktop hosts.
@@ -10,13 +9,13 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
-import numpy as np
 
-from engine import ROOT, TEST, RECIPES, STEPS
-from records import stream
+from engine import RECIPES, ROOT, STEPS, TEST
 from inference import score_transform
+from records import stream
 
 DEST = ROOT / "paper/figures"
 NAMES = {
@@ -74,7 +73,7 @@ def save(fig, name, where=DEST):
         metadata={"Creator": "Matplotlib", "CreationDate": None, "ModDate": None},
         facecolor="white",
     )
-    if name == "transfer":
+    if name in ("transfer", "duration"):
         fig.savefig(
             where / (name + ".png"), dpi=210, facecolor="white", metadata={"Software": "Matplotlib"}
         )
@@ -165,10 +164,10 @@ def duration(b, where=DEST):
             effect_point(ax, 3 - i + 0.22 * (1 - k), rows[name][k], shape, c)
     ax.set_xlim(*limits(entries, 0.4))
     ax.set_ylim(-0.45, 3.45)
-    ax.set_yticks([3, 2, 1, 0], ["Quarter rate", "Double rate", "Raise entropy", "Reset actor Adam"])
-    ax.set_xlabel(
-        "Paired gain over no change (100 × normalized return)", labelpad=6
+    ax.set_yticks(
+        [3, 2, 1, 0], ["Quarter rate", "Double rate", "Raise entropy", "Reset actor Adam"]
     )
+    ax.set_xlabel("Paired gain over no change (100 × normalized return)", labelpad=6)
     fig.legend(handles=handles, ncol=3, loc="upper center", bbox_to_anchor=(0.54, 1.03))
     save(fig, "duration", where)
 
@@ -177,8 +176,9 @@ def curves(rule, where=DEST):
     methods = [
         ("fixed", "Unchanged", NEUTRAL, ":"),
         ("hoof", "HOOF", GREEN, (0, (5, 2, 1, 2))),
-        ("history", "History", ORANGE, "--"),
+        ("clock", "Clock", INK, (0, (4, 1.2))),
         ("learner", "Learner", BLUE, "-"),
+        ("history", "History", ORANGE, (0, (2, 2.5))),
     ]
     x = np.arange(1, 11) * STEPS / 1000
     fig, axes = plt.subplots(2, 3, figsize=(6.24, 3.6), sharex=True)
@@ -192,7 +192,7 @@ def curves(rule, where=DEST):
         ax.grid(axis="y")
         ax.spines["left"].set_visible(False)
         ax.set_xlim(1.5, 21.2)
-        ax.set_xticks([2.048, 10.24, 20.48], ["2", "10", "20"])
+        ax.set_xticks([2.048, 10.24, 20.48], ["1", "5", "10"])
         ax.yaxis.set_major_locator(MaxNLocator(nbins=3, steps=[1, 2, 2.5, 5, 10]))
         if np.ptp(ys) < 0.02:
             ax.set_ylim(ys.mean() - 0.05, ys.mean() + 0.05)
@@ -202,7 +202,7 @@ def curves(rule, where=DEST):
             ax.text(
                 0.5,
                 0.72,
-                "All four coincide",
+                "All five coincide",
                 fontsize=7,
                 color=NEUTRAL,
                 ha="center",
@@ -212,10 +212,12 @@ def curves(rule, where=DEST):
     fig.legend(
         *axes[0, 0].get_legend_handles_labels(),
         loc="upper center",
-        ncol=4,
+        ncol=5,
+        columnspacing=1.45,
+        handletextpad=0.5,
         bbox_to_anchor=(0.53, 1.015),
     )
-    fig.text(0.54, 0.024, "Training transitions (thousands)", ha="center")
+    fig.text(0.54, 0.024, "Training block (2,048 transitions each)", ha="center")
     fig.text(0.004, 0.48, "Mean normalized return", rotation=90, va="center")
     save(fig, "curves", where)
 

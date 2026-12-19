@@ -1,28 +1,58 @@
 # Live-Control
 
-Does a reinforcement learning agent benefit when a training controller can see inside the learner? This experiment compares frozen decision rules with three levels of access, from training progress and settings through return history to optimizer and policy statistics.
+**Can a training controller choose better interventions by looking inside a reinforcement learner?** We fork complete A2C and PPO checkpoints, estimate the benefit of changing training versus continuing unchanged, and deploy three frozen controllers with increasing access to the run.
 
-## Replay a real training decision
+## What transferred
 
-A C++17 compiler, Make and Python 3.10+ suffice on macOS or Linux.
+Adding learner statistics to return history changed normalized final return by **−0.0032** on 1,536 paired seeds across six unseen tasks and two algorithms. The paired 95% interval was **[−0.0094, +0.0027]**. These data offer no clear evidence of an advantage from the extra signals.
+
+![Paired final-return differences for learner statistics versus return history in twelve task and recipe cells. The pooled estimate is near zero.](paper/figures/transfer.png)
+
+Clock saw progress, settings and the previous action. It was the only learned controller to meet the preset 0.02 noninferiority margin against all seven methods. Its mean advantage over History depended on MountainCar with PPO. Omitting that one cell in an exploratory check changed the gap from +0.0199 to −0.0003. History had the best observed lower-tail score.
+
+| Method | Mean final return | Lowest fifth | Sustained drop |
+|---|---:|---:|---:|
+| Unchanged tuned recipe | 0.590 | 0.439 | 28.8% |
+| Tuned schedule | 0.581 | 0.439 | 30.4% |
+| Reactive rule | 0.567 | 0.404 | 29.8% |
+| HOOF, finite-grid adaptation | 0.571 | 0.408 | 32.3% |
+| Clock | 0.603 | 0.454 | 30.0% |
+| History | 0.583 | 0.468 | 27.7% |
+| Learner | 0.580 | 0.456 | 28.4% |
+
+Every method trained for 20,480 transitions under the same resource ceilings within each cell. The endpoint uses fresh stochastic evaluation episodes. Scores use fixed task reference spans without clipping. Intervals condition on these tasks, budgets and fitted controllers. See the [locked plan](docs/protocol.md), [pre-test commit](https://github.com/nazeeh111/Live-Control/commit/b2224da649077b8e924185fc1e6eb471a406fd52), [intervals and time to targets](results/performance.csv), [raw scores by cell](results/cells.csv) and [omission checks](results/omissions.csv).
+
+## Replay one checkpoint
+
+Use a C++17 compiler, Make and Python 3.10 or later on macOS or Linux. Replay and saved-model inference use the Python standard library.
 
 ```sh
 make
+python3 control.py --tier learner
 make replay
 make test
-python3 replay.py --origin 1 --rep 2 --action restart
 ```
 
-The replay starts twice from the same PPO checkpoint. The default comparison leaves training unchanged on one branch and quarters the actor learning rate for one block on the other. Both branches then follow the same base recipe. The program checks the stored state, outcomes, random tail and final learner digests. Exact hashes require matching floating-point operations and math libraries. The release build uses Apple Clang on arm64 with contraction disabled.
+The example restores a PPO checkpoint after three blocks of Catch. Learner chooses to keep training unchanged. The replay runs both keep and a one-block reduction to a quarter of the actor learning rate under the same continuation keys. It compares the resulting scores, costs and two distinct final states to the archive. Exact state digests depend on compiler and math-library behavior. The release used Apple Clang 21 on arm64 with floating-point contraction disabled.
 
-## Development
+[Use the controller](docs/controller.md) · [Read the data](docs/data.md) · [Inspect the sources](docs/sources.md)
 
-The native learner runs synchronous A2C and clipped PPO with separate actor and critic networks. It saves weights, Adam moments and bias correction, all simulator lanes including unfinished episodes, independent random streams, clocks, settings and statistic histories. The benchmark replicates five actions with common random numbers. Three regressors estimate paired immediate and terminal return differences. The deployment code only passes pre-decision features to them.
+## What a single change did
 
-Run `python3 pilots.py` for the development recipe and comparator searches, then `python3 benchmark.py` for the initial branch set. These are substantial CPU experiments. Runs checkpoint individual roots under ignored `work/journal/`. Published stages are checked before reuse. Use a fresh checkout without generated data for a new experiment.
+Across 864 independent held-out checkpoints, Learner and History disagreed 80 times. The terminal mean difference in their chosen action gains was +0.00009 in normalized return, with a 95% interval of [−0.00177, +0.00227]. In the subset of 672 checkpoints with at least two more blocks after the intervention, increasing entropy once cost 1.06 points at the next block and gained 0.75 points by the end. One point equals 0.01 normalized return. These estimates apply to one change followed by the base recipe.
 
-The development release includes 1,092 training checkpoints, 360 independent validation checkpoints, their 29,040 continuations, recipe and comparator sweeps, and three fitted controllers. Try `python3 control.py --tier learner` to see predicted next-block and terminal gains. The [analysis plan](docs/protocol.md) specifies the unseen-task comparison and diagnostic. See the [data dictionary](docs/data.md) and [source notes](docs/sources.md). Held-out results will be published separately after the frozen run.
+![A one-block increase in entropy has opposite short-run and final effects on the same checkpoints.](paper/figures/duration.png)
 
-## Sources
+Search the [2,316 checkpoint entries](results/checkpoints.csv) or download the [46,320 replicated continuations](results/replicates.csv.gz). The [held-out decisions](results/decisions.csv) and [paired estimates with uncertainty](results/branches.json) use new lineages. Rebuild the index with `python3 catalog.py --check`. This example replays a reset and an unchanged continuation after a sharp decline in development.
 
-The simulators are independent C++ implementations. See the [Gymnasium classic control](https://gymnasium.farama.org/environments/classic_control/) and [Blackjack](https://gymnasium.farama.org/environments/toy_text/blackjack/) specifications. The adaptive optimizer follows [HOOF](https://arxiv.org/abs/1902.06583) with a finite candidate grid and bootstrapped rollout fragments. [ARLBench](https://github.com/automl/arlbench) and [MetaPB2](https://github.com/automl/MetaPB2) provide experimental context. This study runs its own local code.
+```sh
+python3 replay.py --set drops --index 43 --origin 0 --rep 2 --action restart
+```
+
+## Experimental design
+
+Five development environments supply the recipe searches, action examples, independent validation set and sizing pilot. Training includes states reached by preliminary controllers. Every split keeps all descendants of an initialization together. The three tiers share the same checkpoints, eight prediction targets, tree budget, validation grid and action set. [Refit both stages from saved states](refit.py) with the [numerical dependencies](requirements.txt).
+
+The held-out tasks are CartPole, Acrobot, Blackjack, two-queue traffic control, MountainCar and three-torque Pendulum. The simulators are local implementations. HOOF evaluates four candidate policy updates per batch on a shared rollout. Controller inputs exclude test evaluations. The [data directory](data/) contains the raw records, policy arrays and checksums.
+
+The primary and independent branch panels are complete. The own-seed replays and schedule reassignment are separate diagnostics and are still running.

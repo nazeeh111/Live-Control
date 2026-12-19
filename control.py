@@ -1,19 +1,18 @@
 """Ask a frozen controller for a decision from a checkpoint without giving it labels."""
 
 import argparse
-from itertools import islice
 import json
 
+from catalog import BANKS, checkpoint
 from controller import load
 from engine import ACTIONS, Agent, canonical
 from features import observe
-from records import DATA, stream
+from records import DATA
 from trials import LEVELS
 
 
 def inspect_point(name, idx, origin, model):
-    row = next(islice(stream(name), idx, None))
-    parent = row["result"]["parents"][origin]
+    parent = checkpoint(name, idx, origin)
     a = Agent.load(canonical(parent["state"]))
     vec = observe(a, model.level)
     choice, estimate = model.decide(vec)
@@ -39,7 +38,7 @@ if __name__ == "__main__":
     p.add_argument(
         "--set",
         dest="name",
-        choices=["example", "design", "validation", "induced", "audit"],
+        choices=("example", *BANKS),
         default="example",
     )
     p.add_argument("--index", type=int, default=0)
