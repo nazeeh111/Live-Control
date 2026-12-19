@@ -59,4 +59,4 @@ The held-out tasks are CartPole, Acrobot, Blackjack, two-queue traffic control, 
 
 A clean checkout rebuilt the frozen native library byte for byte and reproduced 2,880 continuations from 48 held-out roots. The [verification receipt](results/native-replay.json) includes their archive row digests and costs.
 
-All 4,608 frozen schedules also [reproduced their own runs](data/fidelity.json) with zero mismatches across 46,080 block checks. The matched, no-fixed-point schedule reassignment experiment is now running as a separate diagnostic.
+All 4,608 frozen schedules also [reproduced their own runs](data/fidelity.json) with zero mismatches across 46,080 block checks. All [reassigned runs](results/feedback.json) used schedules from a different seed in the same task and recipe. The mean live advantage was 0.0049 for History and 0.0045 for Learner. Both donor-group intervals included zero. This comparison served only as a diagnostic. Run `python3 check_schedule.py` to execute one live training run and its original and reassigned schedules. A restart during Traffic replay reused [115 verified records](data/interruption.json) from the interrupted stage.

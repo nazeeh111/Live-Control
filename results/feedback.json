@@ -1,0 +1,72 @@
+{
+  "blocks": 384,
+  "clock": {
+    "changed_decisions": 0,
+    "changed_runs": 0,
+    "effect": {
+      "degenerate": true,
+      "estimate": 0.0,
+      "high": 0.0,
+      "low": 0.0
+    },
+    "live": 0.602921638269,
+    "mean_on_changed": null,
+    "per_task": {
+      "acrobot": 0.0,
+      "cards": 0.0,
+      "cart": 0.0,
+      "mountain": 0.0,
+      "pendulum": 0.0,
+      "traffic": 0.0
+    },
+    "reassigned": 0.602921638269
+  },
+  "history": {
+    "changed_decisions": 2688,
+    "changed_runs": 794,
+    "effect": {
+      "degenerate": false,
+      "estimate": 0.004930597363,
+      "high": 0.013613413288,
+      "low": -0.003584172925
+    },
+    "live": 0.582984798614,
+    "mean_on_changed": 0.009538284068,
+    "per_task": {
+      "acrobot": 0.011412702288,
+      "cards": -1.4305115e-05,
+      "cart": 0.005783081055,
+      "mountain": 0.003802490234,
+      "pendulum": 0.0,
+      "traffic": 0.008599615716
+    },
+    "reassigned": 0.57805420125
+  },
+  "learner": {
+    "changed_decisions": 2450,
+    "changed_runs": 804,
+    "effect": {
+      "degenerate": false,
+      "estimate": 0.004510843902,
+      "high": 0.01231104645,
+      "low": -0.00312521293
+    },
+    "live": 0.579783174914,
+    "mean_on_changed": 0.008617731633,
+    "per_task": {
+      "acrobot": -0.003495570592,
+      "cards": -0.001621246338,
+      "cart": 0.010156377157,
+      "mountain": 0.002118530273,
+      "pendulum": 0.0,
+      "traffic": 0.01990697291
+    },
+    "reassigned": 0.575272331013
+  },
+  "learner-history": {
+    "degenerate": false,
+    "estimate": -0.000419753461,
+    "high": 0.008539084694,
+    "low": -0.009703713252
+  }
+}
