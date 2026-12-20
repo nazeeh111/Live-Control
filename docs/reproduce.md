@@ -4,7 +4,7 @@ Use a clean checkout. Work from the repository root and keep the build, cached r
 
 From a full release, `shasum -a 256 -c output/SHA256SUMS` checks the packaged data, analysis and paper assets before rebuilding anything.
 
-The versioned release contains two smaller data downloads. The checkpoint archive contains all parent frames, action trials, fitted trees and indexes. The schedules archive contains the outcome reports, all live block summaries, individual assignments, replays and paired paths. Both retain repository-relative paths. Use the full source checkout for executable code and individual live evaluation episodes.
+The [checkpoint benchmark](../output/downloads/checkpoint-benchmark.tar.gz) and [schedules and traces](../output/downloads/schedules-and-traces.tar.gz) are smaller data downloads. The checkpoint archive contains all parent frames, action trials, fitted trees and indexes. The schedules archive contains the outcome reports, all live block summaries, individual assignments, replays and paired paths. Both retain repository-relative paths. Use the full source checkout for executable code and individual live evaluation episodes. To check a set of individual release downloads stored side by side, use the [download checksum list](../output/downloads/download-sha256.txt) with the original filenames.
 
 ## One checkpoint and two continuations
 

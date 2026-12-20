@@ -4,6 +4,8 @@
 
 [Paper (PDF)](output/pdf/paper.pdf) · [LaTeX source](output/source.tar.gz) · [Reproduce the study](docs/reproduce.md) · [Download the schedule viewer](output/schedules.html)
 
+[Checkpoint benchmark](output/downloads/checkpoint-benchmark.tar.gz) · [Schedules and traces](output/downloads/schedules-and-traces.tar.gz) · [Controller weights](data/models.json.gz) · [Download checksums](output/downloads/download-sha256.txt)
+
 ## What transferred
 
 Adding learner statistics to return history changed normalized final return by **−0.0032** on 1,536 paired seeds across six unseen tasks and two algorithms. The paired 95% interval was **[−0.0094, +0.0027]**. These data offer no clear evidence of an advantage from the extra signals.
