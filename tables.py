@@ -3,9 +3,9 @@
 import argparse
 import json
 
-from engine import ROOT, TEST, RECIPES, BLOCKS
-from records import stream
+from engine import BLOCKS, RECIPES, ROOT, TEST
 from evaluation import METHODS
+from records import stream
 from trials import LEVELS
 
 LABEL = {
@@ -171,6 +171,61 @@ def branches(b, check):
             )
     write("forecast", loss, check)
 
+    names = {
+        "early": "First block",
+        "learning": "Learning",
+        "plateau": "Plateau",
+        "unstable": "Unstable",
+        "drift": "Drift",
+    }
+    groups = []
+    for field, labels in (
+        ("regime", names),
+        ("source", {k: LABEL[k] for k in ("fixed", *LEVELS)}),
+    ):
+        heading = "Training phase" if field == "regime" else "Collection policy"
+        groups.append(r"\multicolumn{8}{@{}l}{\emph{" + heading + r"}} \\")
+        values = b["groups"][field]
+        if set(values) - set(labels) or sum(v["n"] for v in values.values()) != b["n"]:
+            raise ValueError("unrecognized branch stratum")
+        for key, label in labels.items():
+            if key in values:
+                data = values[key]
+                groups.append(
+                    r(
+                        label,
+                        str(data["n"]),
+                        *[
+                            "$" + val(data[h][m] * 100) + "$"
+                            for h in ("immediate", "terminal")
+                            for m in LEVELS
+                        ],
+                    )
+                )
+        if field == "regime":
+            groups.append(r"\midrule")
+    write("conditional", groups, check)
+
+
+def input_support(s, check):
+    rows = []
+    for key, label in (("train", "Fitting"), ("validation", "Validation"), ("audit", "Held out")):
+        c = s[key]["overall"]
+        noise = s[key]["replicated"]
+        rows.append(
+            r(
+                label,
+                thousands(c["states"]),
+                str(c["outside_history"]),
+                str(c["outside_learner"]),
+                val(100 * c["access_paths"] / c["paths"], 1),
+                val(100 * c["out_of_range_paths"] / c["paths"], 1),
+                val(100 * noise["next"]["noise_fraction"], 1),
+                val(100 * noise["final"]["noise_fraction"], 1),
+            )
+        )
+    write("range_counts", rows, check)
+
 
 def diagnosis(panel, summary, n, check):
     lines = []
@@ -190,6 +245,28 @@ def diagnosis(panel, summary, n, check):
             )
         )
     write("feedback", lines, check)
+    # Each task contributes two equally weighted 128-seed cells.
+    decisions = read("results/sensitivity.json")["decisions"]
+    task_rows = []
+    for task in TEST:
+        counts = [decisions[task + "-" + r] for r in RECIPES]
+        matches = sum(c["same_tape"] for c in counts)
+        mismatch = sum(c["same_state_mismatch"] for c in counts)
+        num_decisions = sum(c["decisions"] for c in counts)
+        task_rows.append(
+            r(
+                TASK[task],
+                ci(panel["task_gaps"][task]),
+                "$" + val(100 * panel["leave_one_task_out"][task]) + "$",
+                str(matches),
+                val(100 * mismatch / num_decisions, 2),
+                *[
+                    "$" + val(100 * summary[m]["per_task"][task]) + "$"
+                    for m in ("history", "learner")
+                ],
+            )
+        )
+    write("task_diagnostics", task_rows, check)
 
 
 def charges(cost, check):
@@ -204,11 +281,45 @@ def charges(cost, check):
                 val(x["telemetry"] / 1000, 1),
                 val(x["eval_steps"] / 1000, 1),
                 val(x["train_cpu"] * 1000, 1),
+                val(x["decision_cpu"] * 1000, 2),
                 val(x["eval_cpu"] * 1000, 1),
                 val(x["including_shared"] * 1000, 1),
             )
         )
     write("resources", rows, check)
+    post = cost["post_freeze"]
+    pieces = post["sections"]
+    recovered = read("results/economics.json")["interruption"]
+    donor = dict(pieces["donor-"])
+    test = dict(post["total"])
+    if recovered:
+        # The pre-interruption prefix did not reach the stage pool timer.
+        donor["cpu"] += recovered["first_retained_worker_cpu"]
+        test["cpu"] = recovered["known_test_cpu"]
+    stages = []
+    scopes = [
+        ("Development", cost["development"]["total"]),
+        ("Live", pieces["live-"]),
+        ("Branches", pieces["audit"]),
+        ("Source replay", pieces["own-"]),
+        ("Reassigned", donor),
+        ("All test work", test),
+    ]
+    for name, v in scopes:
+        if name in ("Live", "All test work"):
+            stages.append(r"\midrule")
+        stages.append(
+            r(
+                name,
+                thousands(v["workers"]),
+                *[
+                    val(v[k] / 1e6, 1)
+                    for k in ("train", "eval_steps", "actor", "critic", "probe", "telemetry")
+                ],
+                val(v["cpu"], 1),
+            )
+        )
+    write("stages", stages, check)
 
 
 def main():
@@ -222,6 +333,7 @@ def main():
     panel = read("results/performance.json")
     outcomes(panel, opts.check)
     branches(read("results/branches.json"), opts.check)
+    input_support(read("results/support.json"), opts.check)
     diagnosis(
         panel,
         read("results/feedback.json"),

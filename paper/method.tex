@@ -1,0 +1,96 @@
+\section{Learning an intervention policy}
+\label{sec:design}
+
+\subsection{One decision at a checkpoint}
+
+A controller observes a training run at the end of each block of 2,048 transitions. There are ten blocks. The first uses a tuned base recipe. At each subsequent boundary, the controller can keep that recipe, multiply the actor learning rate by $1/4$ or $2$, set the entropy coefficient to $0.1$, or clear the actor's Adam moments and bias-correction clock. The rate and entropy settings revert after one block. A reset happens once and preserves the weights. All actions leave the critic's optimizer intact. The weights, simulator state and optimizer state reached during a block carry forward.
+
+Let $S_t$ be the complete state after block $t\in\{1,\ldots,9\}$. A snapshot includes both networks, both optimizers, counters, settings, partially completed episodes in all four simulator lanes, random-number streams, the training summaries and the intervention history. Decisions occur after an update, with no pending rollout. We serialize and restore each parent before branching. The restored state supplies features $X_t$ before any branch results are read.
+
+For action $a$, let $J_h(S_t,a;\xi)$ be the normalized evaluation return $h$ blocks later after applying $a$ once and then keeping the base recipe. Here $\xi$ indexes future training randomness and a fresh evaluation stream. Each of four independent replicates supplies the same future random keys to all five actions. Sampled trajectories can diverge as soon as policies differ. The paired label is
+\begin{equation}
+ \widehat{\Delta}_{t,h}(a)
+ = \frac{1}{4}\sum_{\ell=1}^{4}
+ \bigl[J_h(S_t,a;\xi_\ell)-J_h(S_t,0;\xi_\ell)\bigr],
+ \qquad \widehat{\Delta}_{t,h}(0)=0 ,
+ \label{eq:effect}
+\end{equation}
+where $0$ denotes keeping the recipe. The next-block label uses $h=1$ and the terminal label uses $h=10-t$. These labels coincide at $t=9$. We also measure $h=3$ when available. To ask whether an effect lasts, we use terminal results from $t\leq 7$, so at least two blocks of unchanged training follow the intervention.
+
+\paragraph{Origins and training regimes.}
+We sample an origin in each of blocks 1--3, 4--6 and 7--9. A random cyclic shift for each band and triplet of lineages assigns all three positions once. For $t>1$, the latest change in mean normalized training return labels a checkpoint as unstable for a fall of at least $0.08$, a plateau for absolute change at most $0.025$, or learning for a rise above $0.025$. Smaller declines are called drift. The first block is labeled early. These labels summarize recent observations and do not establish convergence. Origin selection in the main banks is independent of the labels.
+
+\subsection{What each controller can see}
+
+The observation sets are nested. \emph{Clock} observes progress, algorithm, base learning rate, entropy coefficient and previous intervention. In deployment its action sequence is deterministic within a recipe and budget. \emph{History} adds the last three training scores, changes over one and two blocks, running peak, drawdown, cumulative mean, recent score dispersion, within-block episode dispersion, completion count and mean reward per transition. Short histories repeat the earliest available score for missing lags. \emph{Learner} adds ten block statistics and their first differences. They cover policy entropy, KL divergence, the fraction of action likelihood ratios outside $[0.8,1.2]$, mean squared advantage, explained variance, advantage dispersion, and actor and critic gradient and update norms. We use zero for the first differences at the first decision.
+
+All three policies share an estimator and an action interface. They use 8, 20 and 40 inputs, respectively. We fix the number and depth limit of the trees and the number of candidates per tier. Considering more input features can still cost more during fitting. Neither the task identifier nor the seed, future measurements, evaluation episodes or wall time enters the estimator. Both richer tiers receive task-scaled returns. Raw rewards and episode counts may also convey task information. The contrast evaluates the effect of expanding the input set under this learning procedure. It cannot attribute an effect to a particular statistic.
+
+\paragraph{From labels to action.}
+An ensemble of 64 extremely randomized regression trees \cite{trees}, of maximum depth six, jointly predicts the eight nonzero-action labels for the two horizons. Given predicted effects $f_{a,1},f_{a,F}$, a mixing coefficient $w$ and an intervention penalty $b$, set
+\begin{equation}
+ g_0(x)=0,\quad
+ g_a(x)=w f_{a,1}(x)+(1-w)f_{a,F}(x)-b
+ \;\;(a\ne0),\quad
+ \pi(x)=\arg\max_a g_a(x).
+ \label{eq:policy}
+\end{equation}
+Ties favor the first action, starting with keep. This is a rule for repeated use of estimates from single interventions. Subsequent decisions may change the value of an earlier one. We therefore evaluate complete training runs separately.
+
+\subsection{Development without test-family scores}
+\label{sec:development}
+
+A cell pairs one task with one algorithm. We develop on ten cells from five tasks. Each stage draws new root seeds. The split unit contains a root and every checkpoint and branch descended from it. Initialization, rollout, evaluation and branch streams have distinct key domains. We use the same root seeds and evaluation keys across methods within a deployment cell.
+
+First we tune the two base recipes and the comparators (Appendix~\ref{app:learners}). We then collect 18 roots per development cell, half unchanged and half with exploratory changes. At each exploratory decision the probability of keeping the base recipe is $1/2$ and each other action has probability $1/8$. Preliminary controllers fit these 540 checkpoints with a minimum leaf size of 12, $w=0.25$ and $b=0.005$. We collect 18 further roots per cell, six from each preliminary controller. This exposes the final estimator to states reached by earlier decisions.
+
+Only five of the first 540 checkpoints followed a large training-score drop. After observing the scarcity of such events during development, we also screen 32 fresh roots per cell, divided equally among the base recipe and preliminary controllers. We enroll the first qualifying decline through block nine and charge screening even if no state qualifies. This adds \NumDrops{} states to the training bank. We evaluate on unselected origins to preserve the frequency of events in the test panel.
+
+We fit each tier on the same \NumTrainStates{} states. On a separate 12 roots per development cell, equally divided among the same four behaviors, we score 18 candidates per tier. The grid uses minimum leaf size $12$ or $32$, $w\in\{0,0.25,0.5\}$ and $b\in\{0,0.005,0.015\}$. Each candidate receives the mean realized paired improvement with weight $0.25$ on next-block and $0.75$ on terminal return. Exact ties favor fewer changes, then larger leaves, then grid order. No branch from this validation set enters fitting. Clock selects leaf size 12 and $w=0.25$. History and learner both select leaf size 32 and $w=0.5$. All select $b=0$. Across the 180 roots generated by preliminary controllers, 118 reach at least one sampled state after a change to training.
+
+\section{Transfer and feedback tests}
+\label{sec:evaluation}
+
+\paragraph{Reference scale and pilot.}
+We fix a low and high reference $(L_e,H_e)$ per task (Table~\ref{tab:tasks}) and use $Z_e(R)=(R-L_e)/(H_e-L_e)$. The references are scale choices and may be exceeded. A ten-run exploratory check changed the development chain's upper reference from 18 to 28. We reproduced the original trajectories after changing the scale. A separate sizing pilot evaluates the seven fixed methods on 32 new roots in each development cell. The scoring rule keeps affine returns unless more than 1\% of pilot finals fall outside $[-1,2]$, in which case it applies $\operatorname{asinh}(Z)/\operatorname{asinh}(1)$. \PilotScale{}
+
+The pilot placed 21.8\% of scores outside $[0,1]$, which is one reason to preserve the full scale. The largest within-cell sample standard deviation of the paired learner minus history pilot contrast was $s=\PilotSD$. For a target 95\% half-width of $0.01$ we inflate $s$ by $1.5$ for transfer and compute
+\begin{equation}
+ n= \min\!\left(256,\max\!\left(64,\,
+ 4\left\lceil \frac{(1.96\cdot1.5s/0.01)^2}{4\cdot12}\right\rceil\right)\right)
+ = \NumSeeds .
+ \label{eq:size}
+\end{equation}
+The floor gives at least 16 groups of four for schedule reassignment. The ceiling limits compute. Precision can change on unseen tasks. We published a \href{https://github.com/nazeeh111/Live-Control/commit/b2224da649077b8e924185fc1e6eb471a406fd52}{frozen snapshot} of the artifacts, test identities and analysis rules before obtaining any held-out training results. This was a prospective project specification without external registration.
+
+\paragraph{Primary deployment contrast.}
+Six new tasks crossed with both algorithms give twelve cells. The panel includes balance, two distinct swing-up systems, sparse hill climbing, card play and queue control. Both algorithms use the same split of task families. We treat these specific tasks as fixed. For controller $m$, write $Y_{cim}$ for the normalized mean return of its final stochastic policy from independently sampled episodes in cell $c$ on seed $i$. The primary estimand compares two complete deployments,
+\begin{equation}
+ \widehat{\theta}=\frac{1}{12}\sum_{c=1}^{12}
+       \frac{1}{n}\sum_{i=1}^n (Y_{ci,\mathrm{learner}}-Y_{ci,\mathrm{history}}).
+ \label{eq:transfer}
+\end{equation}
+All methods receive 20,480 training transitions. Each audit uses 32 fresh episodes at an interim boundary and 64 at the end, increased to 512 and 2,048 for short Blackjack episodes. We sample the actions from the policy. Audit results never affect updates, decisions or stopping. Evaluation streams are paired across methods, separate from training and fresh across blocks. There is no best-checkpoint selection.
+
+\paragraph{Risk and speed.}
+A sustained drop requires two successive audit means both at least $0.15$ below the same earlier running peak. We report the fraction of runs with such an event. The lower tail is the mean of the lowest 20\% of final scores within each cell, using fractional boundary mass. We then average the twelve tail means. For targets $q=0.50,0.75$, let $T_q$ be the first audit index reaching $q$, with $T_q=\infty$ on failure. We report both $2{,}048\,\mathbb{E}[\min(T_q,10)]$ and the failure rate. A final-block hit and a failure use the same time but differ in success. These are events in finite audit samples. We check a stricter target rule requiring two consecutive hits.
+
+\paragraph{Independent decisions.}
+The branch test uses a further 24 roots per held-out cell, six each from the base recipe and the three final controllers. Every controller chooses on every parent before outcomes are scored. Its value is the paired return difference in Eq.~\eqref{eq:effect} at its chosen action, including zeros for keep. As a measure of the value of additional trials we select the best action on two replicates using the validation weights and score it on the other two, then swap halves. This offline reference consumes all five actions and has no role in deployment.
+
+\paragraph{Does feedback matter on this seed?}
+For a frozen controller write $A_{ci}$ for the complete sequence of interventions it produced on seed $i$ and $Y_{ci}(a)$ for the result of applying a supplied sequence $a$ open loop. First, replay every $A_{ci}$ on seed $i$. We require identical post-block state digests and evaluation traces. Only after all replays agree do we randomly partition the seeds in each cell into groups of four and draw a uniform derangement from the nine possibilities in each group. All three tiers share the same donor map $\sigma_c$. The diagnostic is
+\begin{equation}
+ \widehat{F}=\frac{1}{12n}\sum_{c,i}
+  \left[Y_{ci}(A_{ci})-Y_{ci}(A_{c,\sigma_c(i)})\right].
+ \label{eq:donation}
+\end{equation}
+The multiset of complete schedules is preserved. A donor and recipient can still have identical schedules. This test asks whether matching a schedule to its generating run adds value. A positive contrast could arise through adaptation to any seed-specific quantity. Reassignment is excluded from selection and the primary test.
+
+\paragraph{Uncertainty and the information decision.}
+We use 8,192 stratified bootstrap draws with complete seeds paired across methods within cells, following the emphasis on uncertainty in RL evaluation \cite{agarwal}. The branch analysis resamples the eight intact origin triplets per cell. The feedback analysis resamples whole donor groups, keeping receivers and their donors together. Pointwise intervals use the 2.5th and 97.5th percentiles. A positive lower endpoint for Eq.~\eqref{eq:transfer} is the criterion for added value. Uncertainty conditions on these tasks, trained controllers, references and development choices.
+
+The information order is clock, history, learner. For each ordered pair $(j,k)$ let $d_{jk}$ be the mean paired difference and $s_{jk}$ its standard error from the twelve within-cell paired variances. Let $c_{.95}$ be the 95th percentile of the bootstrap maximum of $(d_{jk}^*-d_{jk})/s_{jk}$ over ordered pairs with positive standard error. We certify the first tier for which every simultaneous lower bound $d_{jk}-c_{.95}s_{jk}$ exceeds $-0.02$. This margin corresponds to 2\% of a task's reference span on the affine scale. Distinct policies with an unestimable contrast variance cannot certify one another. We repeat the calculation over all seven methods as a stricter comparison.
+
+\paragraph{Deployment limits.}
+Every method has one learner on one CPU worker, four synchronous simulator lanes, and the same interaction and audit ceilings within a cell. Each batch allows one critic update schedule, up to four candidate actor update schedules and up to four policy probes plus one extra telemetry pass per transition. Only HOOF uses the candidate probes. Only learner uses the extra telemetry pass. The learned controllers have nine decisions of at most $64\times6$ tree comparisons each. We measure actual usage under these common ceilings. Faster methods cannot trade unused CPU time for more interactions.

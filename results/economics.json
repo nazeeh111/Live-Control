@@ -1,0 +1,147 @@
+{
+  "adjusted_development_cpu": 438.008752,
+  "by_method": {
+    "clock": {
+      "fixed": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      },
+      "hoof": {
+        "crossing_cpu": 12487,
+        "fixed_training_steps": null,
+        "qualified_cpu": 12487,
+        "range_from_savings_limits": [
+          12395,
+          12579
+        ]
+      },
+      "rule": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      },
+      "schedule": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      }
+    },
+    "history": {
+      "fixed": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      },
+      "hoof": {
+        "crossing_cpu": 12685,
+        "fixed_training_steps": null,
+        "qualified_cpu": 12685,
+        "range_from_savings_limits": [
+          12592,
+          12778
+        ]
+      },
+      "rule": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      },
+      "schedule": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      }
+    },
+    "learner": {
+      "fixed": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      },
+      "hoof": {
+        "crossing_cpu": 14070,
+        "fixed_training_steps": null,
+        "qualified_cpu": 14070,
+        "range_from_savings_limits": [
+          13958,
+          14184
+        ]
+      },
+      "rule": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      },
+      "schedule": {
+        "crossing_cpu": null,
+        "fixed_training_steps": null,
+        "qualified_cpu": null,
+        "range_from_savings_limits": [
+          null,
+          null
+        ]
+      }
+    }
+  },
+  "frozen_ledger_residual_cpu": 0,
+  "interruption": {
+    "allowance_first_journaling_cpu": 0.26226891,
+    "allowance_first_setup_cpu": 37.732199,
+    "allowance_inflight_cpu": 0.19797283,
+    "first_completed_stage_cpu": 880.100766,
+    "first_retained_worker_cpu": 7.71986458,
+    "known_test_cpu": 986.90600458,
+    "partial_stage": "donor-traffic",
+    "possible_uncommitted_limits": {
+      "actor": 368640,
+      "boot": 122880,
+      "critic": 368640,
+      "eval_episodes": 2112,
+      "eval_steps": 135168,
+      "probe": 0,
+      "telemetry": 0,
+      "train": 122880,
+      "updates": 11520,
+      "worker_segments": 6
+    },
+    "restart_cpu": 99.085374,
+    "restart_outside_stages_cpu": 37.732199,
+    "reused_roots": 115,
+    "test_cpu_with_allowances": 1025.09844533
+  },
+  "scope": "Supplementary accounting sensitivity. Uses recorded development CPU plus an empirical setup allowance. No credit for baseline development.",
+  "setup_allowance": 1.709957
+}

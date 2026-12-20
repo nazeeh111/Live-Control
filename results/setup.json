@@ -1,0 +1,57 @@
+{
+  "estimator": "one fresh process per command",
+  "measurements": {
+    "branch_setup_and_stage_verification": {
+      "command": [
+        "benchmark.py"
+      ],
+      "cpu": 0.22986699999999993,
+      "elapsed": 3.6329020830016816,
+      "stdout_sha256": "4b1db67a3ad3d36e7cd5de21f23fb83a0946b6cbcf699a48144ab353107ae423"
+    },
+    "calibration_imports": {
+      "command": [
+        "-c",
+        "import scale_check"
+      ],
+      "cpu": 0.091442,
+      "elapsed": 1.2627558329986641,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "exploration_imports": {
+      "command": [
+        "-c",
+        "import engine, time, json"
+      ],
+      "cpu": 0.07791000000000001,
+      "elapsed": 1.4660433329991065,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "registration_check": {
+      "command": [
+        "test_panel.py",
+        "check"
+      ],
+      "cpu": 0.788634,
+      "elapsed": 15.650200625008438,
+      "stdout_sha256": "9388c35d1c40719b345b67e1d8ba2968c6dce43954f01d145b9685e6bd1b6f1f"
+    },
+    "rehearsal_imports": {
+      "command": [
+        "-c",
+        "import rehearse"
+      ],
+      "cpu": 0.25927900000000004,
+      "elapsed": 3.0643472500087228,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "selection_and_stage_verification": {
+      "command": [
+        "pilots.py"
+      ],
+      "cpu": 0.26282500000000003,
+      "elapsed": 6.066235209000297,
+      "stdout_sha256": "8b895e581f8ad64db8c5de731686a75392a7929e528dd8ca2e5c5cd6a046da7c"
+    }
+  }
+}

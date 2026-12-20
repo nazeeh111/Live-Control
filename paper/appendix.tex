@@ -1,0 +1,67 @@
+\appendix
+\section{Training and evaluation details}
+\label{app:learners}
+
+\paragraph{Tasks and rewards.}
+Table~\ref{tab:tasks} gives the return scale and episode limits. The references express a task-specific unit of improvement. We chose round values without estimating random or optimal play. The environment implementations use independent C++ arithmetic and random streams. CartPole, Acrobot, Blackjack, MountainCar and Pendulum follow the corresponding Gymnasium dynamics or game rules \cite{gym}. Pendulum uses three torque choices instead of a continuous action. Our policies receive fixed feature rescalings. The native implementations use double precision and a different random-number generator from the Python environments. Scores are for the implementations in the archive.
+
+\begin{table}[ht]
+\centering
+\caption{Task definitions. $K$ is the number of actions. $T$ is the episode limit. $L,H$ anchor the reported return. The factor $s_r$ scales only rewards used in training. Blackjack has a conservative 22-step guard.}
+\label{tab:tasks}
+\small
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Task & $K$ & $T$ & $L$ & $H$ & $s_r$ & Objective\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Development}}\\
+Catch        &3&8&$-0.75$&1&1&Intercept the falling ball\\
+Stock        &4&32&$-130$&$-20$&0.2&Limit inventory costs\\
+Grid         &4&50&$-45$&0&0.2&Reach a goal past a wall\\
+Tracking     &3&64&$-95$&$-10$&0.5&Follow a moving target\\
+Chain        &2&40&0&28&1&Seek the distant payoff\\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Held out}}\\
+CartPole     &2&500&20&500&0.1&Balance a pole\\
+Acrobot      &3&500&$-500$&$-80$&0.1&Swing a double link up\\
+Blackjack    &2&22&$-0.4$&0&1&Maximize game payoff\\
+Traffic      &2&64&$-450$&$-65$&0.1&Minimize total queue length\\
+MountainCar  &3&200&$-200$&$-100$&0.1&Reach the summit\\
+Pendulum     &3&200&$-1300$&$-150$&0.1&Control angle and speed\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Catch has seven columns and a lateral perturbation with probability $0.13$ at each step. Stock uses one-step delivery, capacity eight, and demand uniform over $\{0,1,2\}$ plus a regime bit that flips with probability $0.14$. The holding, lost-sales and ordering costs per unit are $0.3$, $2$ and $0.15$. Grid has a $7\times7$ board, a three-cell central barrier and a $0.1$ probability of replacing the intended move with a random one. Tracking has damped velocity, bounded acceleration, uniform process noise and a reflecting target. Chain rewards a visit to the near end by $0.04$ and the far end by $1$. A switching observed bit controls the action meanings and the direction slips with probability $0.15$.
+
+Traffic has two queues capped at 20. Keeping the green light serves up to two vehicles while switching costs the service slot. Each queue receives a Bernoulli arrival with probability $0.22$ or $0.65$ plus an independent Bernoulli arrival with probability $0.1$. The high-rate side switches with probability $0.09$. Blackjack uses replacement, no natural bonus and a dealer who stands on 17. Acrobot uses the book equations with fourth-order Runge--Kutta integration. MountainCar uses the sparse step penalty without shaping. Pendulum's torques are $-2$, $0$ and $2$.
+
+\paragraph{Base learners.}
+Synchronous advantage actor--critic (A2C) uses the actor--critic update of \cite{ac} with synchronized rollouts. Proximal policy optimization (PPO) uses a clipped probability ratio \cite{ppo}. Both have separate actor and critic networks, each with one hidden layer of 16 units and activation $x/(1+|x|)$. A categorical softmax gives the policy. A scalar output gives the critic. The inputs have at most eight coordinates with zero padding. Hidden weights are independent uniform draws on $[-0.85,0.85]$, policy output weights on $[-0.01,0.01]$ and value output weights on $[-0.42,0.42]$. Biases start at zero.
+
+Each batch contains four lanes of 32 transitions. We estimate advantages using \cite{gae}
+\begin{align}
+ \delta_i &= s_r r_i+\gamma V_{\mathrm{next},i}-V(s_i),\\
+ A_i&=\delta_i+\gamma\lambda\,\mathbf{1}\{\text{same episode and lane in batch}\}\,A_{i+1},
+\end{align}
+with $\gamma=0.99$ and $\lambda=0.95$. We zero the bootstrap on true termination and use the final observation at a rollout cutoff or external time limit. Value targets are $V(s_i)+A_i$. The actor uses standardized advantages with $10^{-8}$ added to batch variance. A2C takes one full-batch update. PPO makes three passes of two shuffled minibatches of size 64 with ratio clipping at $1\pm0.2$. Each optimizer clips its own mean gradient to norm 0.5 and applies Adam \cite{adam} with $(0.9,0.999)$ and $\epsilon=10^{-5}$. Critic rates are 0.025 for A2C and 0.008 for PPO.
+
+\paragraph{Development searches.}
+For A2C we try actor rates 0.012, 0.03 and 0.065. For PPO we try 0.003, 0.008 and 0.018. Each rate is paired with an entropy coefficient of 0 or 0.01. For each algorithm we maximize mean final score over eight roots per task, retaining $(0.03,0.01)$ for A2C and $(0.018,0)$ for PPO. The same settings initialize every deployment. On eight fresh roots per task and algorithm we tune each of three competing approaches independently by mean final score.
+
+The schedule search tries quarter rate in blocks 7--10, double rate in 2--5, double in 2--4 followed by quarter in 8--10, quarter in 2--4, double in 7--10, repeating double/quarter/base after the first block, double throughout 2--10, quarter throughout 2--10, or entropy 0.1 in 2--4. A2C selects the entropy schedule and PPO selects late doubling. The reactive rule keeps until two blocks are available, then quarters the rate after a decline larger than $\tau$, doubles it if the absolute change is below $\tau/3$ and otherwise keeps. From $\{0.03,0.08,0.15\}$ it selects $\tau=0.08$ for A2C and $0.15$ for PPO.
+
+\paragraph{Adaptive optimizer.}
+We implement the candidate evaluation principle of HOOF \cite{hoof} at each of 160 updates, including the first block. Each candidate starts at the same parameters, optimizer and minibatch order. We share the critic update, which is independent of the candidate rate. For each actor rate multiplier $u\in\{0.25,0.65,1.25,2.5\}$, compute the candidate policy $\pi_u$. Split each rollout at episode and lane boundaries into fragments $f$ with bootstrapped discounted returns $G_f$. With behavior policy $\pi_{\rm old}$ the criterion is
+\begin{equation}
+ \ell_f(u)=\sum_{i\in f}\log\frac{\pi_u(a_i\mid s_i)}
+                              {\pi_{\rm old}(a_i\mid s_i)},\qquad
+ \widehat{J}(u)=\frac{\sum_f \exp(\ell_f(u))G_f}{\sum_f\exp(\ell_f(u))}.
+\end{equation}
+We subtract the largest log weight before exponentiating. Among candidates with mean $D_{\rm KL}(\pi_{\rm old}\Vert\pi_u)$ over the batch at most $\kappa$, we adopt the largest $\widehat{J}$ and its optimizer state. If none qualifies, the actor and its optimizer stay put. Development chooses $\kappa=0.01$ for A2C and $0.08$ for PPO from $\{0.01,0.03,0.08\}$. On the comparator tuning roots, the selected HOOF configurations obtain mean normalized finals of 0.937 and 0.944 for A2C and PPO, respectively. The unchanged recipes obtain 0.923 and 0.943. These scores include selection on the same roots. This implementation uses a fixed grid and truncated fragments. Fragment weighting and noisy value estimates may affect long-horizon performance.
+
+\paragraph{Telemetry.}
+The learner tier uses categorical entropy relative to the uniform policy and the mean old-to-new KL over each batch. The ratio statistic counts sampled actions outside the PPO interval in both algorithms. We compute explained variance as $1-\operatorname{Var}(A)/(\operatorname{Var}(V+A)+10^{-6})$, clipped to $[-5,1]$. The gradient norms precede clipping. The update norms measure the change in weights and biases. The native optimizers accumulate these norms in all runs. Only the learner controller can read them. Block summaries average over batches or optimizer steps. The continued policy never sees an audit episode. The benchmark reads out 16 episodes per horizon, increased to 48 for Catch and 512 for Blackjack.
+
+\paragraph{Reproduction.}
+The \href{https://github.com/nazeeh111/Live-Control}{public artifact} contains the frozen source and data checksums, portable tree arrays, complete checkpoint frames, raw continuations, settings, schedules, donor identities, per-episode test outcomes and scripts for the tables and figures. Training is deterministic for a fixed build and seed. Exact binary digests also depend on compiler and math-library behavior. The example replay requires a C++17 compiler, Make and standard Python. Fitting and statistical analysis use the pinned scientific Python environment. A clean checkout reproduced the frozen binary and all 2,880 continuations on the first four test roots per cell. This software check consumed another 32.18 CPU seconds after compilation and imports and supplied no new observations to the study.

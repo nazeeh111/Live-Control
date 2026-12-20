@@ -1,0 +1,52 @@
+\section{Resource use and break-even}
+\label{sec:cost}
+
+\begin{table}[ht]
+\centering
+\caption{Mean work per deployment. Actor counts examples in gradient updates. Probe and extra count candidate and telemetry forwards, respectively. Eval counts simulator transitions in independent evaluations. CPU times include the measured work on a shared host. Decide times block decisions. HOOF's candidate search is part of training. Total also includes local bookkeeping and an equal share of common deployment overhead.}
+\label{tab:costs}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&\multicolumn{4}{c}{Thousands per run}&\multicolumn{4}{c}{CPU milliseconds}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Method & Actor & Probe & Extra & Eval & Train & Decide & Eval & Total\\
+\midrule
+\input{resources.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every deployment uses 20,480 training transitions (Table~\ref{tab:costs}). The critic consumes 20,480 gradient examples for A2C and 61,440 for PPO. HOOF evaluates four candidate updates on each batch. Of 983,040 candidates, 47,631 exceeded the divergence limit. Only two of 245,760 batches had no admissible candidate. All candidates incur costs, including those that fail the test. The number of evaluation episodes is fixed within a cell. Their lengths, hence their costs, depend on the policy.
+
+\begin{table}[ht]
+\centering
+\caption{Total charges by stage. Jobs counts single-worker segments, including each screened parent and each fork. At most two threads run concurrently per stage. Train and eval count simulator transitions, actor and critic count gradient examples and the final two counts are forward passes. All test work includes the measured setup, loading and validation costs outside the four stages. The interrupted diagnostic has a separate overhead allowance.}
+\label{tab:stages}
+\small\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+&&\multicolumn{6}{c}{Millions}&\\
+\cmidrule(lr){3-8}
+Stage & Jobs & Train & Eval & Actor & Critic & Probe & Extra & CPU s\\
+\midrule
+\input{stages.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What would repay development?}
+For reference method $r$ and learned controller $m$, define the paired CPU saving per run as $S_{rm}=\mathbb{E}[C_r-C_m]$. We charge all development CPU $D$ to the learned controller, including the baseline searches. For $S_{rm}>0$ the arithmetic crossing is
+\begin{equation}
+ N_{rm}=\left\lceil\frac{D}{S_{rm}}\right\rceil.
+\end{equation}
+There is no finite crossing for nonpositive savings. We report a qualified crossing only if the simultaneous return bound against $r$ passes and the pointwise 95\% lower limit on savings is positive. Inverting the two savings endpoints gives a range conditional on $D$. Shared deployment costs cancel in paired differences. These timings depend on hardware, contention and implementation. They are CPU accounting estimates, with no implication about a wall-time guarantee.
+
+Table~\ref{tab:stages} separates the deployment comparison from the cost of obtaining evidence. Development used 395,843,584 training transitions, 59,071,464 evaluation transitions and 46,530,560 candidate probes. The stage ledger includes the exploratory calibration, search, all screening runs, branch trials, tree fitting, a development rehearsal, pilot and record packing. It totals 436.30 CPU seconds. Some early timers began inside the Python process. As a sensitivity check we added 1.71 seconds for fresh imports, repeating selection from the completed records and verifying the initial manifests and registration. This yields a development charge of 438.01 CPU seconds. Payload verification can overstate the original setup work. No method saves any training transitions under the fixed horizon, so development cannot break even in that unit.
+
+Clock took 2.55 more CPU milliseconds per run than unchanged training, with interval $[2.41,2.69]$. Relative to HOOF, it saved 35.08 milliseconds with interval $[34.82,35.34]$ and had a simultaneous return lower bound of $+0.0149$. The measured development costs would be recovered after 12,438 deployments against HOOF. With the additional setup charge the crossing is 12,487, with a range of 12,395 to 12,579 from the savings limits. The corresponding adjusted crossings for history and learner are 12,685 and 14,070. These are pairwise comparisons to HOOF. Against unchanged training, the tuned schedule or the reactive rule, no learned controller saved CPU. We charged clock for executing its trees even though a user could store its two schedules directly.
+
+\paragraph{Recovery of a diagnostic run.}
+A process interruption during Traffic reassignment left 115 complete records in the current stage. We verified all 115 hashes and reused the records with their original assignments. All deployment, branch and source-replay stages had finished beforehand. No seed was replaced. The lost process timer affects only the total cost of collecting evidence. We recover 986.91 CPU seconds of test work by adding the completed stages, the preserved 7.72 seconds of active worker time and the full restart meter.
+
+A separate allowance brings this to 1,025.10 CPU seconds. We use the restart's outside-stage CPU as a proxy for the missing setup and checks, and the highest mean journaling cost per root from the other reassignment tasks for the recovered records. We also allow for two unfinished jobs at the largest observed CPU cost per Traffic reassignment job. These allowances are estimates. At most six worker segments could have been in flight, with ceilings of 122,880 training and 135,168 evaluation transitions and no candidate probes. The table counts completed work.

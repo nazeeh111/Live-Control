@@ -1,0 +1,38 @@
+\input{preamble.tex}
+\input{facts.tex}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Do learner statistics improve training decisions\\[3pt] in reinforcement learning?\par}
+\end{center}
+\begin{abstract}
+\input{abstract.tex}
+\end{abstract}
+
+\section{Introduction}
+
+Suppose a policy has stopped improving. Its entropy is low and a critic update just grew unusually large. These observations might help predict a poor return. The decision is harder. Reducing the actor step size could arrest a decline, delay recovery, or leave the endpoint unchanged. A useful controller needs to estimate the gain from intervening relative to continuing the same run.
+
+Three comparisons help separate these possibilities. First, a branch from a full checkpoint measures the effect of a particular change under an explicit continuation rule. Second, a deployment measures the consequences of making many such decisions, including the training states caused by earlier interventions. Third, applying another seed's complete schedule tests how much value depends on matching the decisions to the run. A controller that mostly learns a good time schedule could perform well in deployment and be insensitive to the third test.
+
+We study the incremental value of learner statistics beyond progress, settings and training return history. We train on five tasks and evaluate on six unseen tasks crossed with two model-free learning algorithms. The available inputs change across controllers while the training labels, estimator family, search budget and intervention set stay fixed. The richest observations yield no clear improvement in mean return at the end of training. In fact, the simplest controller meets a prespecified noninferiority criterion. Its apparent advantage depends heavily on one task and algorithm pairing.
+
+\paragraph{Relation to prior work.}
+Response landscapes in RL can change during training \cite{landscapes}. Tuning can also overfit the seeds used for selection \cite{eimer}. Cross-environment tuning \cite{chs} and ARLBench \cite{arlbench} motivate shared settings and broad evaluation under finite resources. We select one base recipe for each algorithm and keep all descendants of a training seed in the same partition.
+
+Dynamic algorithm configuration casts repeated parameter choices across problem instances as a contextual decision process \cite{dac}. In RL, one can learn an optimizer from gradients \cite{lan}, adapt the return by meta-gradient \cite{xu}, or model the evolution of a hyperparameter objective with a Kalman filter \cite{hyper}. Recent work on automated supervision of language-model RL also combines monitoring with intervention proposals \cite{tang}. Each approach embeds choices about what to measure during training. Here the measurements themselves are the object of comparison. We hold the policy class and action menu fixed while varying access to the run.
+
+Population based training \cite{pbt}, population-based bandits \cite{pb2} and MultiTaskPB2 \cite{meta} use multiple learners or prior runs to improve hyperparameters. The cost of this information matters when a controller must act on a single run. HOOF scores candidate updates on their shared rollout \cite{hoof}. We use it as an adaptive comparator because its extra work can be counted without extra simulator calls. We separately measure what could be gained by trying several actions from the same state with extra simulator calls.
+
+\input{method.tex}
+\input{transfer_results.tex}
+
+\input{branch_results.tex}
+\input{feedback_results.tex}
+\input{economics.tex}
+\input{findings.tex}
+\input{appendix.tex}
+\input{branch_appendix.tex}
+\input{raw_scores.tex}
+\clearpage
+\input{references.tex}
+\end{document}

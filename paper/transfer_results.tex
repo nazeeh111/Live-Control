@@ -1,0 +1,68 @@
+\section{Transfer results}
+\label{sec:transfer}
+
+\subsection{No clear benefit from learner statistics}
+
+Across \NumUnits{} paired seeds, learner minus history was $-0.0032$ with a 95\% bootstrap interval of $[-0.0094,0.0027]$. The estimated standard error from within-cell paired differences was $0.0030$. The upper endpoint allows a small benefit on this panel. It falls well below the $0.02$ gap used for the information decision. The result concerns two fitted controllers. It leaves open whether a different estimator could use the same statistics more effectively.
+
+\begin{table}[ht]
+\centering
+\caption{Deployment performance over \NumTrials{} runs. Final scores include pointwise 95\% intervals. Drop is the percentage with a sustained decline. Tail is the lower-fifth mean. Each time is the restricted mean in thousands of training transitions, charging failures the full horizon. Miss is the percentage never reaching the target.}
+\label{tab:main}
+\small\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{Target 0.50} & \multicolumn{2}{c}{Target 0.75}\\
+\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Method & Final [95\% CI] & Drop & Tail & Time & Miss & Time & Miss\\
+\midrule
+\input{outcomes.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The estimated difference was $-0.0020$ for A2C and $-0.0044$ for PPO. Their respective pointwise intervals were $[-0.0136,0.0092]$ and $[-0.0079,-0.0014]$. The narrower PPO interval is a secondary comparison. The task estimates were heterogeneous in precision (Figure~\ref{fig:contrast}). CartPole with A2C accounted for the widest interval. Omitting one task at a time left the pooled learner minus history estimate between $-0.0043$ and $-0.0013$. Clipping to $[0,1]$ gave $-0.0032$, and applying the alternative inverse hyperbolic sine transformation gave $-0.0029$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.95\linewidth]{figures/transfer.pdf}
+\caption{Paired final contrasts by cell. One point equals 0.01 normalized return. The shaded band marks two points in either direction. Intervals are pointwise. Open markers indicate zero observed variation in paired differences, which does not establish equality on other seeds.}
+\label{fig:contrast}
+\end{figure}
+
+\subsection{Which observations were worth collecting?}
+
+Clock had the largest mean final score, $0.603$. Its estimated advantage over unchanged training was $0.0132$ with pointwise interval $[0.0033,0.0234]$. The simultaneous lower bound across all seven methods was $-0.0019$. The data support noninferiority to the best alternative at the specified margin. The simultaneous comparison leaves room for a small disadvantage relative to unchanged training.
+
+\begin{table}[ht]
+\centering
+\caption{Worst simultaneous lower bound for each tier, in points. A tier qualifies when every lower bound exceeds $-2$. The limiting comparator is shown in each family of contrasts. Critical values are 2.31 and 2.92, respectively.}
+\label{tab:bounds}
+\small
+\begin{tabular}{@{}llrlr@{}}
+\toprule
+&\multicolumn{2}{c}{Three learned tiers}&\multicolumn{2}{c}{All seven methods}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Tier & Comparator & Lower bound & Comparator & Lower bound\\
+\midrule
+\input{bounds.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Clock was the cheapest and only qualifying tier in both comparisons (Table~\ref{tab:bounds}). Its two schedules can be written down exactly. With A2C, double the rate in block 4, reset the actor optimizer in blocks 5 and 7, and increase entropy in blocks 6 and 8. With PPO, double the rate in block 2, reset in blocks 4 and 8, and increase entropy in blocks 5 and 9. Keep the base recipe elsewhere. These schedules are a consequence of the learned policy on the specified budget.
+
+\paragraph{One cell accounts for the ranking.}
+An exploratory decomposition shows why the panel mean needs qualification. On MountainCar with PPO, clock achieved $-159.0$ raw return and history achieved $-183.3$. The reference span is 100, so this cell alone contributes about $0.0202$ to the overall $0.0199$ clock advantage. Omitting this cell gives $-0.0003$ for clock minus history and $-0.0011$ for clock minus unchanged. Omitting both MountainCar cells gives $0.0007$ and $-0.0020$, respectively. The original panel remains the target. The deletion checks describe sensitivity to its composition.
+
+\paragraph{The ranking depends on the objective.}
+History had the highest observed lower-tail mean, 0.468. Its advantage over clock was $0.0142$ with interval $[-0.0018,0.0294]$. Learner minus history in the lower tail was $-0.0117$ with interval $[-0.0224,-0.0016]$. History had fewer observed sustained drops than clock, a difference of $-2.34$ percentage points with interval $[-4.62,-0.07]$. These outcomes are descriptive. The noninferiority rule covers mean final return only.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/curves.pdf}
+\caption{Independent audits during deployment, averaged equally over the two algorithms for each task. The vertical scale differs by task. Coincident traces can obscure one another. Table~\ref{tab:main} includes the remaining two comparators.}
+\label{fig:curves}
+\end{figure}
+
+Failure to reach a target was common. At $0.75$, failure rates ranged from 49.0\% to 51.4\%. Requiring confirmation in the next audit raised them to 53.2--55.1\%. History and learner then both had restricted mean time 15,436 transitions, with failure rates of 53.4\% and 53.6\%. Both the low absolute returns on the harder tasks and near-saturation on others limit sensitivity to an intervention (Figure~\ref{fig:curves}).

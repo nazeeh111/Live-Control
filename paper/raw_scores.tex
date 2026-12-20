@@ -1,0 +1,37 @@
+\clearpage
+\section{Task scores and feedback}
+\label{app:raw}
+
+Divide within-row differences in Table~\ref{tab:raw} by the task's reference span in Table~\ref{tab:tasks} to obtain normalized contrasts. The analysis uses unrounded scores. One point in Table~\ref{tab:tasks-detail} equals 0.01 normalized return.
+
+\begin{table}[!ht]
+\centering
+\caption{Mean raw final return over 128 seeds per cell. Higher is better. Base uses unchanged settings. Schedule uses the best development schedule for the algorithm.}
+\label{tab:raw}
+\small\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Task & Recipe & Base & Schedule & Rule & HOOF & Clock & History & Learner\\
+\midrule
+\input{raw.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\caption{Gap is learner minus history in points with a pointwise 95\% interval. Omit gives the gap on the other five tasks. Same counts identical schedules among 256 pairs. Differ gives action disagreement at common states. Feedback is live minus reassigned in points. A dagger marks a constant observed gap.}
+\label{tab:tasks-detail}
+\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ &\multicolumn{2}{c}{Transfer}&\multicolumn{2}{c}{Decisions}&\multicolumn{2}{c}{Feedback}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Task & Gap [95\% CI] & Omit & Same & Differ (\%) & History & Learner\\
+\midrule
+\input{task_diagnostics.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the common-state comparison, history receives the first 20 inputs from learner's actual path. On MountainCar this changes one of 2,304 decisions. The feedback comparison keeps the recipient fixed and changes the schedule source. Small effects can round to zero, as for history on Blackjack.

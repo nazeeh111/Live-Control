@@ -1,0 +1,53 @@
+\section{Checkpoint composition and uncertainty}
+\label{app:origins}
+
+The seven main development stages use 1,280 distinct training roots. The held-out tests use 1,536 deployment roots and 288 further roots for the branch benchmark. Neither original-seed replay nor schedule reassignment supplies new independent deployment roots. Across the fitting, validation and test banks, 2,316 unique checkpoints give 46,320 single-action continuations, including keep.
+
+The fitting bank contains 413 learning states, 484 plateaus, 21 unstable states, 54 cases of drift and 120 first-block observations. The validation bank contains 141, 163, 1, 15 and 40, respectively. In the independent branch experiment, 80 of 864 observations follow a sharp decline (Table~\ref{tab:groups}). After these declines the terminal point estimate is negative for all three controllers. On plateaus it is positive for all three. A change in group composition can affect these comparisons.
+
+\begin{table}[ht]
+\centering
+\caption{Paired effects in points for the action each controller selects on the same held-out checkpoints. Each row averages the observed checkpoints in that group. The two panels partition the same sample in different ways. These descriptive means can reflect different task and time compositions.}
+\label{tab:groups}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+&&\multicolumn{3}{c}{Next block}&\multicolumn{3}{c}{End of training}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Group & States & Clock & History & Learner & Clock & History & Learner\\
+\midrule
+\input{conditional.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Input ranges.}
+In an exploratory check, we record the empirical minimum and maximum of each feature over the fitting bank, after the conversion to single precision used by the trees. For every validation and test parent, we ask whether at least one return feature or one learner statistic lies beyond its respective range. We also traverse the 64 trees of the learner controller to count the paths that actually test such a feature. A value outside its training range takes the same direction as a value at the closest endpoint for all splits on that coordinate. A split need not change the final action. Marginal ranges cannot detect unfamiliar combinations of otherwise familiar inputs.
+
+\paragraph{How noisy is a paired label?}
+For one parent, intervention and horizon, let $d_1,\ldots,d_4$ be the paired gains in the four independent continuations, and let $\mu$ denote the conditional mean gain. The squared empirical label can be decomposed as
+\begin{equation}
+ \bar d^2=
+ \underbrace{\frac{1}{6}\sum_{\ell<k}d_\ell d_k}_{\text{estimates }\mu^2}
+ + \underbrace{\frac{1}{4}\left(\frac{1}{3}\sum_\ell (d_\ell-\bar d)^2\right)}
+ _{\text{estimates the variance of }\bar d}.
+\end{equation}
+Conditional independence across replicates is sufficient even though different actions share the same continuation keys. We divide the mean of the second term by the mean squared label over parents and nonzero actions. This exploratory ratio estimates how much squared error of the zero predictor reflects noisy measurement. It is a ratio of averages. The cross product can be negative in finite samples.
+
+For a concrete example, take the first checkpoint in the test archive, a CartPole A2C run after block one. The learner controller raised entropy. Its four paired terminal gains in raw return were $244.69$, $65.44$, $-374.25$ and $73.06$. Their mean was $2.23$. Even exact replay of the first pair alone would give a poor estimate of the average effect at this checkpoint.
+
+\begin{table}[ht]
+\centering
+\caption{Input coverage and paired-label noise. Outside counts states with at least one return (R) or learner (L) feature beyond the training range. Path percentages give the fraction of all learner tree paths testing any L feature and the fraction testing an out-of-range L feature. The last columns report estimated noise percentages.}
+\label{tab:ranges}
+\small\setlength{\tabcolsep}{5.2pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+&&\multicolumn{2}{c}{Outside}&\multicolumn{2}{c}{Paths (\%)}&\multicolumn{2}{c}{Noise (\%)}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(l){7-8}
+Bank & States & R & L & Any L & Outside L & Next & Final\\
+\midrule
+\input{range_counts.tex}
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,56 @@
+\section{One intervention at a time}
+\label{sec:branches}
+
+The independent benchmark contains 864 checkpoints on 288 further roots. We run five actions with four continuations apiece, giving 17,280 branches. For 672 origins the intervention has at least two subsequent blocks to show persistence or reversal. Table~\ref{tab:branch} describes the value of each decision relative to leaving its parent unchanged.
+
+\begin{table}[ht]
+\centering
+\caption{Paired decision value in points with pointwise 95\% intervals. Next and final use all origins. Lasting uses final scores only for origins through block seven. Split trials selects actions on one half of the trials and evaluates on the other half, in both directions. The lower endpoint for clock at the final horizon rounds from $0.004$ to $0.00$.}
+\label{tab:branch}
+\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Decision & Next & Final & Lasting\\
+\midrule
+\input{branch_values.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The short and long horizons can disagree.}
+Learner kept training unchanged on 216 checkpoints, doubled the rate on 213, raised entropy on 408 and reset the actor optimizer on 27. It never quartered the rate. History chose a different action on 80 of 864 checkpoints. Their differences in realized gain were small at all three endpoints. Selecting on two trial replicates and evaluating on the other two yielded a mean final gain of 1.03 points over keep. This establishes a useful reference for the scale of benefits available to a procedure that can afford trial updates.
+
+For the same 672 earlier origins, an exploratory comparison gives mean learner effects of $-0.94$ points after one block, $+0.59$ after three and $+0.62$ at the end. The paired change in effect between the first and last measurements was $+1.55$ points with interval $[0.82,2.35]$. Applying a single entropy increase at every one of these origins gives a similar reversal from $-1.06$ to $+0.75$ (Figure~\ref{fig:duration}). Quartering the rate also had a negative next-block estimate and a positive terminal one. An early decline can therefore accompany a longer-run gain.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=.98\linewidth]{figures/duration.pdf}
+\caption{Effect of always choosing the indicated action once, relative to keep, on the same 672 checkpoints through block seven. Each marker averages paired differences over four continuations per checkpoint. Intervals resample intact triplets of lineages within each cell.}
+\label{fig:duration}
+\end{figure}
+
+\paragraph{Forecast accuracy.}
+For an observed paired label $y$ and prediction $f$, the excess squared loss against a zero forecast is $(y-f)^2-y^2=f^2-2fy$. The shared squared measurement error cancels. Conditional on the pre-action state and an unbiased paired label, the expected difference is also the excess loss for predicting the conditional mean effect. We evaluate all four nonzero actions, irrespective of which action the controller chooses.
+
+\begin{table}[ht]
+\centering
+\caption{Root mean squared error in points and mean excess squared error in points squared. Negative excess favors the forecast. Intervals account for the common parent, action comparisons and continuation keys by retaining each lineage triplet.}
+\label{tab:loss}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Root mean squared error}&\multicolumn{2}{c}{Excess squared error}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Forecast & Next & Final & Next & Final\\
+\midrule
+\input{forecast.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+The two richer controllers had larger immediate errors than predicting zero (Table~\ref{tab:loss}). Learner minus history in excess loss was $-0.46$ points squared for the next block, with interval $[-0.57,-0.33]$, and $+0.13$ for the end, with interval $[0.05,0.20]$. A small improvement in an average forecast metric did not translate into a clear gain from the chosen actions.
+
+\paragraph{Forecasts on chosen actions were optimistic.}
+As an exploratory check, we averaged the predicted gain for the selected action, counting keep as zero. Over all 864 checkpoints, learner predicted $+1.08$ points next and $+1.81$ at the end. The actual means were $-1.06$ and $+0.28$. The corresponding overestimates were $2.14$ points with interval $[1.63,2.64]$ and $1.53$ points with interval $[0.99,2.02]$. Selecting the largest of several noisy predictions can contribute to optimism even without a shift between tasks.
+
+The measured signal was also noisy. A cross-replicate calculation attributes about 85\% of the mean squared terminal label to variation in the four-trial mean (Appendix~\ref{app:origins}). All 864 held-out states had at least one return-history feature outside the fitting range. Episode counts alone were outside the fitting range of 32 to 256 on 706 states. The learner controller used at least one internal statistic on every state. The fraction of tree paths consulting these statistics fell from 79.7\% on validation to 41.5\% on test. These observations document a distribution shift. They do not determine its causal contribution to the result.

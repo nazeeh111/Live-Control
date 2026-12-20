@@ -1,0 +1,26 @@
+\section{Does the schedule need to match the run?}
+\label{sec:feedback}
+
+All \NumReplays{} original-seed replays reproduced every state digest and episode trace, giving 46,080 matching block checks. This verifies that a recorded intervention schedule suffices to reproduce a run on the original training stream. It does not imply that the schedule would work equally well on another stream.
+
+\begin{table}[ht]
+\centering
+\caption{Schedule reassignment, used only for diagnosis. Act is the percentage of live decisions that change training. Runs and steps give the percentages of schedules and individual decisions that change under reassignment. The last column gives the live advantage in points, with a 95\% donor-group interval. A dagger marks a structural zero.}
+\label{tab:feedback}
+\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & &\multicolumn{2}{c}{Changed (\%)}&\multicolumn{2}{c}{Final score}&\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Controller & Act (\%) & Runs & Steps & Live & Reassigned & Live $-$ reassigned\\
+\midrule
+\input{feedback.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Reassignment changed 794 history schedules and 804 learner schedules out of \NumUnits{} each. Clock produced the same schedule on every seed within a cell. Its exact zero is a check on the experiment. There are 384 donor groups, with the same assignment map for every tier. The estimated cluster standard errors for live minus reassigned performance were $0.0044$ for history and $0.0040$ for learner on the normalized scale.
+
+The point estimates in Table~\ref{tab:feedback} favored the live runs by $0.0049$ and $0.0045$, respectively. Both intervals include zero. The difference in live advantage, learner minus history, was $-0.0004$ with interval $[-0.0097,0.0085]$. We find no clear evidence of an incremental benefit from matching learner statistics to the run. The intervals allow modest gains in either richer controller.
+
+Only 19.4\% of individual history decisions and 17.7\% of learner decisions changed under reassignment. Even a derangement of all seed identities can leave substantial parts of the intervention sequence intact. On Pendulum there was no schedule variation to disrupt. On Traffic, the estimated advantage for learner was nearly two points. These task contrasts are descriptive (Appendix~\ref{app:raw}). Conditioning only on recipients whose schedules changed would select a different population.
