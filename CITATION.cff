@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+title: "Live-Control"
+type: software
+authors:
+  - family-names: "Abdul-Hadi"
+    given-names: "Nazeeh"
+    orcid: "https://orcid.org/0009-0002-8713-2577"
+repository-code: "https://github.com/nazeeh111/Live-Control"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25627805"
+    description: "Zenodo version DOI: Do learner statistics improve training decisions in reinforcement learning?"
+  - type: doi
+    value: "10.5281/zenodo.25627804"
+    description: "Zenodo concept DOI: Do learner statistics improve training decisions in reinforcement learning?"
